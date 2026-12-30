@@ -10,6 +10,7 @@ import { parsePlainText, splitAtPivot } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 const PRESETS = [250, 350, 500, 700];
+const CHAPTER_START_WORDS = 15; // en deçà, « précédent » va au chapitre d'avant, même si la lecture vient de repartir
 const CONTEXT_WORDS = 60; // mots gardés de chaque côté du mot en cours
 const CONTEXT_CHUNK = 240; // mots ajoutés d'avance, pour ne pas refaire le bloc à chaque mot
 const PLAY_ICON = 'M7 4v16l13-8z';
@@ -143,6 +144,10 @@ function openChapter(index, word = 0) {
   $('reader').hidden = false;
   $('book-title').textContent = book.title;
   $('chapter-title').textContent = chapter.title;
+  const place = `${index + 1}/${book.chapters.length}`;
+  $('chapter-count').textContent = place;
+  $('btn-chapter-list').setAttribute('aria-label', `Choisir un chapitre, ${place}`);
+  $('btn-next-chapter').disabled = index === book.chapters.length - 1;
   player.load(chapter.paragraphs, word);
   $('progress').max = player.chapter.words.length - 1;
   $('progress').value = player.index;
@@ -173,6 +178,20 @@ function returnToReader() {
 const atChapterEnd = () => !$('chapter-end').hidden;
 const nextChapter = () => startChapter(chapterIndex + 1 < book.chapters.length ? chapterIndex + 1 : 0);
 const togglePlay = () => (atChapterEnd() ? nextChapter() : player.toggle());
+
+/** Change de chapitre sans interrompre la lecture si elle est en cours. */
+function goToChapter(index) {
+  const wasPlaying = player.playing;
+  openChapter(index);
+  if (wasPlaying) player.play();
+}
+
+/** Revient au début du chapitre, ou au chapitre précédent si l'on y est déjà. */
+function previousChapter() {
+  const started = atChapterEnd() || player.index >= CHAPTER_START_WORDS;
+  goToChapter(started ? chapterIndex : Math.max(0, chapterIndex - 1));
+}
+
 const move = (action) => { returnToReader(); action(); };
 
 // --- Réglages ---
@@ -389,7 +408,12 @@ onFolders(({ folders: found, error }) => {
   folders = found;
   showFolders();
 });
-$('btn-chapters').onclick = () => openDialog('dlg-chapters', showChapters);
+$('btn-chapters').onclick = $('btn-chapter-list').onclick = () => {
+  openDialog('dlg-chapters', showChapters);
+  $('chapters').children[chapterIndex].scrollIntoView({ block: 'center' });
+};
+$('btn-previous-chapter').onclick = previousChapter;
+$('btn-next-chapter').onclick = () => goToChapter(chapterIndex + 1);
 $('btn-settings').onclick = () => openDialog('dlg-settings');
 $('file').onchange = async (event) => {
   const [file] = event.target.files;
@@ -424,6 +448,8 @@ $('set-pauses').onchange = (event) => { settings.pauses = event.target.checked; 
 
 const SHORTCUTS = {
   ' ': togglePlay,
+  PageUp: () => $('btn-previous-chapter').click(),
+  PageDown: () => $('btn-next-chapter').click(),
   ArrowLeft: () => $('btn-back').click(),
   ArrowRight: () => $('btn-forward').click(),
   ArrowUp: () => setSpeed(settings.wpm + 25),

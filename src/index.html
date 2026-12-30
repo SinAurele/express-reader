@@ -44,13 +44,16 @@
 
 <footer>
   <div class="row progress">
+    <button id="btn-chapter-list" title="Choisir un chapitre"><svg class="stroke" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span id="chapter-count"></span></button>
     <input id="progress" type="range" min="0" value="0" aria-label="Position dans le chapitre">
     <output id="remaining"></output>
   </div>
   <div class="row transport">
+    <button id="btn-previous-chapter" aria-label="Début du chapitre, ou chapitre précédent" title="Début du chapitre, ou chapitre précédent"><svg viewBox="0 0 24 24"><path d="M5 5h2.5v14H5zM20 5v14L9 12z"/></svg></button>
     <button id="btn-back" aria-label="Phrase précédente" title="Phrase précédente"><svg class="stroke" viewBox="0 0 24 24"><path d="M12 5.5a8 8 0 1 1-8 8M12.5 1.5l-4 4 4 4"/></svg></button>
     <button id="btn-play" class="primary" aria-label="Lire"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
     <button id="btn-forward" aria-label="Phrase suivante" title="Phrase suivante"><svg class="stroke" viewBox="0 0 24 24"><path d="M12 5.5a8 8 0 1 0 8 8M11.5 1.5l4 4-4 4"/></svg></button>
+    <button id="btn-next-chapter" aria-label="Chapitre suivant" title="Chapitre suivant"><svg viewBox="0 0 24 24"><path d="M16.5 5H19v14h-2.5zM4 5v14l11-7z"/></svg></button>
   </div>
   <div class="row speed">
     <button id="btn-slower" aria-label="Ralentir de 25 mots par minute">−</button>
@@ -108,7 +111,7 @@
   <label class="check"><input id="set-pauses" type="checkbox"> Ralentir sur la ponctuation et les mots longs</label>
   <label class="check"><input id="set-keep-text" type="checkbox"> Garder le texte affiché pendant la lecture</label>
   <p class="note">La vitesse moyenne reste celle choisie : les mots courts passent un peu plus vite.</p>
-  <p class="note">Clavier : espace pour lire ou arrêter, flèches gauche et droite pour changer de phrase, haut et bas pour la vitesse.</p>
+  <p class="note">Clavier : espace pour lire ou arrêter, flèches gauche et droite pour changer de phrase, haut et bas pour la vitesse, page précédente et page suivante pour changer de chapitre.</p>
   <p class="note">Logiciel libre sous licence Apache 2.0. <a href="https://github.com/SinAurele/express-reader">Code source</a></p>
 </dialog>
 

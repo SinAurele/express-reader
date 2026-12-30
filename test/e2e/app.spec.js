@@ -218,3 +218,46 @@ test('à l’horizontale, le texte gardé se place à droite du mot', async ({ p
   expect(context.x).toBeGreaterThanOrEqual(stage.x + stage.width);
   expect(context.height).toBeGreaterThan(100);
 });
+
+test('les boutons de chapitre : suivant, début du chapitre, précédent, liste', async ({ page }) => {
+  const count = page.locator('#chapter-count');
+  const position = page.locator('#progress');
+  await expect(count).toHaveText('1/3');
+  await page.click('#btn-next-chapter');
+  await expect(count).toHaveText('2/3');
+
+  // En cours de chapitre : d'abord le début, puis le chapitre d'avant.
+  await page.locator('#context span').nth(30).click();
+  await expect(position).toHaveValue('30');
+  await page.click('#btn-previous-chapter');
+  await expect(count).toHaveText('2/3');
+  await expect(position).toHaveValue('0');
+  await page.click('#btn-previous-chapter');
+  await expect(count).toHaveText('1/3');
+  await page.click('#btn-previous-chapter');
+  await expect(count).toHaveText('1/3');
+
+  await page.click('#btn-chapter-list');
+  await page.click('#chapters li:nth-child(3) button');
+  await expect(count).toHaveText('3/3');
+  await expect(page.locator('#btn-next-chapter')).toBeDisabled();
+});
+
+test('changer de chapitre n’interrompt pas la lecture, et marche depuis l’écran de fin', async ({ page }) => {
+  await page.click('#btn-play');
+  await page.click('#btn-next-chapter');
+  await expect(page.locator('#chapter-count')).toHaveText('2/3');
+  await expect(page.locator('body')).toHaveClass(/playing/);
+  await page.keyboard.press('PageUp');
+  await expect(page.locator('#chapter-count')).toHaveText('1/3');
+  await expect(page.locator('body')).toHaveClass(/playing/);
+  await page.click('#btn-play');
+
+  await page.locator('#progress').fill('114');
+  await page.click('#btn-play');
+  await expect(page.locator('#chapter-end')).toBeVisible();
+  await page.click('#btn-previous-chapter');
+  await expect(page.locator('#reader')).toBeVisible();
+  await expect(page.locator('#chapter-count')).toHaveText('1/3');
+  await expect(page.locator('#progress')).toHaveValue('0');
+});
