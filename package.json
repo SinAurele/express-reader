@@ -16,7 +16,7 @@
     "test:e2e": "npm run build && playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "jszip": "3.10.2",
     "pdfjs-dist": "6.5.438"
   }
