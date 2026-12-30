@@ -6,7 +6,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -30,6 +32,8 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Library library;
     private LocalFiles localFiles;
+    private final ExecutorService network = Executors.newSingleThreadExecutor();
+    private Updater updater;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -39,11 +43,19 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         library = new Library(getContentResolver());
         localFiles = new LocalFiles(getAssets(), library);
+        updater = new Updater(this);
+        Updater.listener = new Updater.Listener() {
+            @Override public void onStatus(String json) {
+                dispatch("android-update", json);
+            }
+        };
 
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
         WebSettings settings = web.getSettings();
         settings.setJavaScriptEnabled(true);
+        // La page reste sans réseau, même si l'application a la permission pour se mettre à jour.
+        settings.setBlockNetworkLoads(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
@@ -59,7 +71,9 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        Updater.listener = null;
         worker.shutdownNow();
+        network.shutdownNow();
         web.destroy();
         super.onDestroy();
     }
@@ -104,12 +118,16 @@ public final class MainActivity extends Activity {
     }
 
     /** Transmet du JSON à la page, sous forme d'événement « android-library ». */
-    private void emit(final String json) {
+    private void emit(String json) {
+        dispatch("android-library", json);
+    }
+
+    private void dispatch(final String event, final String json) {
         runOnUiThread(new Runnable() {
             @Override public void run() {
                 if (isDestroyed()) return;
                 web.evaluateJavascript(
-                    "dispatchEvent(new CustomEvent('android-library', { detail: " + json + " }))", null);
+                    "dispatchEvent(new CustomEvent('" + event + "', { detail: " + json + " }))", null);
             }
         });
     }
@@ -120,6 +138,20 @@ public final class MainActivity extends Activity {
         } catch (ActivityNotFoundException missing) {
             emit("{\"error\":\"Aucun gestionnaire de fichiers n’est disponible sur cet appareil.\"}");
         }
+    }
+
+    private void checkForUpdate() {
+        if (network.isShutdown() || !updater.supported()) return;
+        network.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    String newer = updater.newerVersion();
+                    Updater.emit(newer == null ? "current" : "available", newer == null ? "" : newer);
+                } catch (Exception failed) {
+                    Updater.emit("failed", "");
+                }
+            }
+        });
     }
 
     /** Méthodes appelables par la page. Elles arrivent sur un autre fil que l'interface. */
@@ -144,6 +176,52 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public void scan() {
             MainActivity.this.scan();
+        }
+
+        /** « 0.6.0 », ou une chaîne vide si cette version ne peut pas se mettre à jour. */
+        @JavascriptInterface
+        public String appVersion() {
+            return updater.supported() ? updater.currentVersion() : "";
+        }
+
+        @JavascriptInterface
+        public void checkUpdate() {
+            checkForUpdate();
+        }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    // Android demande d'autoriser une fois l'application à installer des mises à jour.
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        try {
+                            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                Uri.parse("package:" + getPackageName())));
+                        } catch (ActivityNotFoundException missing) {
+                            Updater.emit("refused", "");
+                            return;
+                        }
+                        Updater.emit("permission", "");
+                        return;
+                    }
+                    network.execute(new Runnable() {
+                        @Override public void run() {
+                            try {
+                                String newer = updater.newerVersion();
+                                if (newer == null) {
+                                    Updater.emit("current", "");
+                                    return;
+                                }
+                                Updater.emit("downloading", newer);
+                                updater.install(newer);
+                            } catch (Exception failed) {
+                                Updater.emit("failed", "");
+                            }
+                        }
+                    });
+                }
+            });
         }
 
         @JavascriptInterface

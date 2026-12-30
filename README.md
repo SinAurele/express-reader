@@ -35,7 +35,7 @@ npm run test:e2e     # tests dans Chrome (hors ligne, sécurité, lecture)
 `npm run apk` construit `build/ExpressReader-VERSION-essai.apk`, avec les outils du SDK Android, Java et `zip`
 (sous Windows : dans WSL). L'APK d'essai s'installe à côté de la version finale.
 
-L'application ne demande aucune permission, pas même Internet. Elle ne lit que les dossiers choisis par
+L'application n'utilise Internet que pour la mise à jour, à la demande (voir plus bas). Elle ne lit que les dossiers choisis par
 l'utilisateur, sous-dossiers compris. Android interdit de choisir la racine du stockage ou le dossier
 Téléchargements lui-même : créer par exemple `Documents/Livres`.
 
@@ -44,7 +44,18 @@ Téléchargements lui-même : créer par exemple `Documents/Livres`.
 | `android/java/.../MainActivity.java` | Affiche les pages embarquées, relie la page au téléphone |
 | `android/java/.../Library.java` | Dossiers autorisés et liste des livres |
 | `android/java/.../LocalFiles.java` | Fournit les fichiers à la page, sans réseau |
+| `android/java/.../Updater.java` | Mise à jour depuis la dernière version publiée |
+| `src/js/update.js` | Côté page |
 | `src/js/folders.js` | Côté page |
+
+### Mettre à jour depuis l'application
+
+*Réglages > Vérifier s'il y a une mise à jour* interroge la dernière version publiée dans *Releases*, télécharge
+l'APK puis le confie à Android, qui demande confirmation. La première fois, il faut aussi autoriser
+l'application à installer des mises à jour.
+
+Cela ne marche qu'avec l'APK signé : installez-le une fois à la main. La version d'essai, dont la clé change,
+ne se met pas à jour.
 
 ### Publier une version
 
@@ -60,7 +71,7 @@ Téléchargements lui-même : créer par exemple `Documents/Livres`.
    [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\release.keystore")) | Set-Clipboard
    ```
 
-3. À chaque version : changer `version` dans `package.json`, puis `git tag v0.3.0` et `git push --tags`. L'APK signé apparaît dans *Releases*.
+3. À chaque version : changer `version` dans `package.json`, puis `git tag v0.6.0` et `git push origin v0.6.0`. L'APK signé apparaît dans *Releases*.
 
 ## Site web
 
