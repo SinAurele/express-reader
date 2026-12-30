@@ -65,7 +65,7 @@ Chaque modification de `main` est testée, puis mise en ligne par GitHub Pages s
 
 1. *Settings > Pages > Source* : choisir « GitHub Actions ».
 2. *Settings > Secrets and variables > Actions > Variables* : ajouter `PAGES_ENABLED` = `true`.
-3. Facultatif, pour utiliser son propre domaine : créer chez son fournisseur une entrée CNAME vers `sinarat.github.io`, puis saisir ce domaine dans *Settings > Pages* et cocher *Enforce HTTPS*.
+3. Facultatif, pour utiliser son propre domaine : créer chez son fournisseur une entrée CNAME vers `sinaurele.github.io`, puis saisir ce domaine dans *Settings > Pages* et cocher *Enforce HTTPS*.
 
 Le site fonctionne aussi sur un hébergement Apache ordinaire : `npm run build`, puis copier `dist/` à la main.
 

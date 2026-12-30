@@ -1,4 +1,4 @@
-package io.github.sinarat.expressreader;
+package io.github.sinaurele.expressreader;
 
 import android.content.res.AssetManager;
 import android.net.Uri;

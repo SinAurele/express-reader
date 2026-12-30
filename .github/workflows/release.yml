@@ -1,0 +1,39 @@
+name: Publier l'APK
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Vérifier que l'étiquette correspond à la version
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      # Aucune dépendance npm installée ici : rien d'externe ne côtoie la clé de signature.
+      - name: Construire et signer
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: express-reader
+        run: |
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          trap 'rm -f "$KEYSTORE_FILE"' EXIT
+          base64 -d <<< "$KEYSTORE_BASE64" > "$KEYSTORE_FILE"
+          bash android/build.sh
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd build && sha256sum ./*.apk > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" build/*.apk build/SHA256SUMS.txt --title "$GITHUB_REF_NAME" --generate-notes

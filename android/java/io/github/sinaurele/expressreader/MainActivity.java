@@ -1,4 +1,4 @@
-package io.github.sinarat.expressreader;
+package io.github.sinaurele.expressreader;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -25,7 +25,7 @@ import java.util.concurrent.Executors;
 public final class MainActivity extends Activity {
     private static final int REQUEST_FOLDER = 1;
     private static final int REQUEST_FILE = 2;
-    private static final String SOURCE_CODE = "https://github.com/sinarat/express-reader";
+    private static final String SOURCE_CODE = "https://github.com/SinAurele/express-reader";
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private Library library;

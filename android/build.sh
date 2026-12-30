@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Construit l'APK avec les seuls outils du SDK Android : aucune bibliothèque tierce.
 #
-# Sans clé : APK d'essai « io.github.sinarat.expressreader.test », installable à côté de la version finale.
+# Sans clé : APK d'essai « io.github.sinaurele.expressreader.test », installable à côté de la version finale.
 # Avec KEYSTORE_FILE, KEYSTORE_PASSWORD et KEY_ALIAS : APK final signé.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -21,10 +21,10 @@ node scripts/build.js
 cp -r build/android-web "$work/assets/web"
 
 if [[ -n "${KEYSTORE_FILE:-}" ]]; then
-  package=io.github.sinarat.expressreader
+  package=io.github.sinaurele.expressreader
   apk="build/ExpressReader-$version.apk"
 else
-  package=io.github.sinarat.expressreader.test
+  package=io.github.sinaurele.expressreader.test
   apk="build/ExpressReader-$version-essai.apk"
   KEYSTORE_FILE=build/essai.keystore KEYSTORE_PASSWORD=essai-local KEY_ALIAS=essai
   [[ -f $KEYSTORE_FILE ]] || keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" \
@@ -37,7 +37,7 @@ aapt2 link -I "$platform" --manifest android/AndroidManifest.xml --rename-manife
   -A "$work/assets" -o "$work/app.apk" "$work/res.zip"
 
 javac -Xlint:-options -source 8 -target 8 -encoding UTF-8 -bootclasspath "$platform" \
-  -d "$work/classes" android/java/io/github/sinarat/expressreader/*.java
+  -d "$work/classes" android/java/io/github/sinaurele/expressreader/*.java
 if command -v d8 >/dev/null; then
   find "$work/classes" -name '*.class' -print0 | xargs -0 d8 --release --min-api 26 --lib "$platform" --output "$work/dex"
 else

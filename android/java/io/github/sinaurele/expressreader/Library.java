@@ -1,4 +1,4 @@
-package io.github.sinarat.expressreader;
+package io.github.sinaurele.expressreader;
 
 import android.content.ContentResolver;
 import android.content.Intent;
