@@ -65,3 +65,23 @@ test('un PDF d’un dossier s’ouvre dans l’application Android', async ({ pa
   await expect(page.locator('#book-title')).toHaveText('Roman d\'été');
   await expect(page.locator('#chapter-title')).toHaveText('Le départ');
 });
+
+test('la mise à jour se vérifie puis s’installe depuis les réglages', async ({ page }) => {
+  await page.addInitScript(() => {
+    const send = (state) => setTimeout(() => dispatchEvent(new CustomEvent('android-update', { detail: { state, version: '9.9.9' } })));
+    Object.assign(globalThis.AndroidLibrary, {
+      appVersion: () => '0.6.0',
+      checkUpdate: () => send('available'),
+      installUpdate: () => send('downloading'),
+    });
+  });
+  await page.reload();
+  await page.click('#btn-settings');
+  await expect(page.locator('#update-status')).toHaveText('Version installée : 0.6.0');
+  await expect(page.locator('#btn-install-update')).toBeHidden();
+  await page.click('#btn-check-update');
+  await expect(page.locator('#update-status')).toContainText('9.9.9 est disponible');
+  await page.click('#btn-install-update');
+  await expect(page.locator('#update-status')).toContainText('Téléchargement');
+  await expect(page.locator('#btn-install-update')).toBeDisabled();
+});

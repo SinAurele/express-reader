@@ -7,6 +7,7 @@ import { SAMPLE } from './sample.js';
 import { deleteBook, listBooks, loadValue, saveBook, saveValue } from './storage.js';
 import { UserError } from './errors.js';
 import { parsePlainText, splitAtPivot } from './text.js';
+import { setUpUpdates } from './update.js';
 
 const $ = (id) => document.getElementById(id);
 const PRESETS = [250, 350, 500, 700];
@@ -401,6 +402,7 @@ $('context').onclick = (event) => {
 
 $('btn-library').onclick = () => openDialog('dlg-library', () => { showLibrary(); device?.scan(); });
 $('folders').hidden = !device;
+setUpUpdates($);
 $('btn-add-folder').onclick = () => device.addFolder();
 $('folder-search').oninput = showFolderBooks;
 onFolders(({ folders: found, error }) => {

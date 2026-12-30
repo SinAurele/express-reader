@@ -14,7 +14,8 @@ Utiliser *Security > Report a vulnerability* sur GitHub plutôt qu'un ticket pub
 | Livre piégé (« bombe » zip) | 150 Mo par fichier, 80 Mo de texte décompressé, 20 000 éléments, entités XML du fichier ignorées. PDF : 5 000 pages et 20 millions de caractères. |
 | Attaque du serveur | Fichiers statiques seulement : ni PHP, ni base de données, ni formulaire d'envoi. |
 | Dépendance compromise | Deux à l'exécution (JSZip et PDF.js), copiées dans le dépôt et comparées aux paquets verrouillés. Police hébergée localement. |
-| Application Android | Aucune permission, pas même Internet. Lecture seule, limitée aux dossiers choisis. Seules les pages embarquées s'affichent. |
+| Application Android | Lecture seule, limitée aux dossiers choisis. Seules les pages embarquées s'affichent, et elles restent sans réseau. |
+| Mise à jour | Permissions Internet et installation, utilisées par le seul code Java et à la demande, vers GitHub en HTTPS. Android exige la même signature et une confirmation. Qui détient la clé de signature et peut publier dans *Releases* peut diffuser une mise à jour. |
 | Chaîne de déploiement | Actions figées par empreinte, jeton en lecture seule par défaut. Aucun mot de passe d'hébergement chez GitHub. Clé de signature réservée à l'environnement `release`. |
 
 ## Ce qui n'est pas couvert
