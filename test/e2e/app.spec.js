@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import JSZip from 'jszip';
+import { makePdf, novel } from './make-pdf.js';
 
 const page1 = (body) => `<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title/></head><body>${body}</body></html>`;
 
@@ -113,4 +114,107 @@ test('la réponse porte les en-têtes de sécurité', async ({ request }) => {
   expect(headers['content-security-policy']).toContain("default-src 'none'");
   expect(headers['x-content-type-options']).toBe('nosniff');
   expect((await request.get('/.htaccess')).status()).toBe(404);
+});
+
+test('un PDF est lu, avec son sommaire et sans en-tête ni numéro de page', async ({ page }) => {
+  const origins = new Set();
+  page.on('request', (request) => origins.add(new URL(request.url()).origin));
+  page.on('worker', (worker) => origins.add(new URL(worker.url()).origin));
+  await importBook(page, novel());
+  await expect(page.locator('#book-title')).toHaveText('Roman d\'été');
+  await expect(page.locator('#chapter-title')).toHaveText('Le départ');
+  await expect(page.locator('#context')).toHaveText(/^\s*Le départ\s*Il était une fois un voyageur pressé\.\s*$/);
+  await page.click('#btn-chapters');
+  await page.click('#chapters li:nth-child(2) button');
+  await expect(page.locator('#context')).toHaveText(/^\s*Le retour\s*Il revint\.\s*Et ce fut tout\.\s*$/);
+  expect([...origins]).toEqual(['http://localhost:8123']);
+  expect(problems).toEqual([]);
+});
+
+test('la bibliothèque PDF n’est chargée que pour un PDF, et marche hors ligne', async ({ page, context }) => {
+  const loaded = [];
+  page.on('request', (request) => { if (request.url().includes('vendor/pdf')) loaded.push(request.url()); });
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await importBook(page, await makeEpub());
+  await expect(page.locator('#book-title')).toHaveText('Livre été');
+  expect(loaded).toEqual([]);
+  await importBook(page, novel());
+  await expect(page.locator('#book-title')).toHaveText('Roman d\'été');
+  expect(loaded.length).toBeGreaterThan(0);
+  expect(problems).toEqual([]);
+});
+
+test('le JavaScript contenu dans un PDF n’est pas exécuté', async ({ page }) => {
+  await page.evaluate(() => { window.alert = () => { window.pirate = 1; }; });
+  await importBook(page, novel({ catalog: '/OpenAction << /S /JavaScript /JS (app.alert\\(1\\); window.pirate = 1;) >>' }));
+  await expect(page.locator('#book-title')).toHaveText('Roman d\'été');
+  expect(await page.evaluate(() => window.pirate)).toBeUndefined();
+});
+
+test('un PDF numérisé, verrouillé ou abîmé donne un message clair', async ({ page }) => {
+  const status = page.locator('#import-status');
+  await importBook(page, makePdf({ pages: [[], []] }));
+  await expect(status).toContainText('que des images');
+  await page.setInputFiles('#file', 'test/e2e/mot-de-passe.pdf');
+  await expect(status).toContainText('mot de passe');
+  await page.setInputFiles('#file', { name: 'x.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.7 cassé') });
+  await expect(status).toContainText('abîmé');
+});
+
+test('le texte peut rester affiché pendant la lecture, et on y saute d’un toucher', async ({ page }) => {
+  await page.click('#btn-play');
+  await expect(page.locator('#context')).toBeHidden();
+  await page.click('#btn-play');
+  await page.click('#btn-settings');
+  await page.check('#set-keep-text');
+  await page.keyboard.press('Escape');
+  const pivotBox = () => page.locator('#stage').boundingBox();
+  const before = await pivotBox();
+  await page.click('#btn-play');
+  await expect(page.locator('#context')).toBeVisible();
+  expect(await pivotBox()).toEqual(before);
+  // Le bloc n'est pas refait à chaque mot : les mêmes éléments restent en place.
+  await page.evaluate(() => { document.querySelector('#context span').marque = true; });
+  await page.click('#context span[data-index="20"]');
+  expect(Number(await page.inputValue('#progress'))).toBeGreaterThanOrEqual(20);
+  await expect(page.locator('#btn-play')).toHaveAttribute('aria-label', 'Arrêter');
+  await expect.poll(async () => Number(await page.locator('#context .now').getAttribute('data-index'))).toBeGreaterThan(24);
+  expect(await page.locator('#context .now').count()).toBe(1);
+  expect(await page.evaluate(() => document.querySelector('#context span').marque)).toBe(true);
+  await page.reload();
+  await expect(page.locator('#set-keep-text')).toBeChecked();
+});
+
+test('1000 mots par minute sont tenus avec le texte affiché', async ({ page }) => {
+  const paragraph = 'Le vent soufflait encore sur la jetée et les voiles claquaient sans repos. '.repeat(12);
+  await page.evaluate(() => localStorage.setItem('express-reader:settings', JSON.stringify({ wpm: 1000, keepText: true })));
+  await page.reload();
+  await importBook(page, { name: 'long.txt', mimeType: 'text/plain', buffer: Buffer.from(`${paragraph}\n\n`.repeat(20)) });
+  await expect(page.locator('#book-title')).toHaveText('long');
+  await page.click('#btn-play');
+  await page.waitForTimeout(1000);
+  const read = () => page.evaluate(() => [performance.now(), Number(document.querySelector('#progress').value)]);
+  const [t1, w1] = await read();
+  await page.waitForTimeout(8000);
+  const [t2, w2] = await read();
+  const speed = ((w2 - w1) * 60000) / (t2 - t1);
+  expect(speed).toBeGreaterThan(950);
+  expect(speed).toBeLessThan(1050);
+  const visible = await page.evaluate(() => {
+    const now = document.querySelector('#context .now').getBoundingClientRect();
+    const box = document.querySelector('#context').getBoundingClientRect();
+    return now.top >= box.top && now.bottom <= box.bottom;
+  });
+  expect(visible).toBe(true);
+});
+
+test('à l’horizontale, le texte gardé se place à droite du mot', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('express-reader:settings', JSON.stringify({ keepText: true })));
+  await page.setViewportSize({ width: 800, height: 360 });
+  await page.reload();
+  const [stage, context] = [await page.locator('#stage').boundingBox(), await page.locator('#context').boundingBox()];
+  expect(context.x).toBeGreaterThanOrEqual(stage.x + stage.width);
+  expect(context.height).toBeGreaterThan(100);
 });

@@ -116,7 +116,7 @@ final class Library {
 
     private static boolean isBook(String name) {
         String lower = name.toLowerCase(Locale.ROOT);
-        return !lower.startsWith(".") && (lower.endsWith(".epub") || lower.endsWith(".txt"));
+        return !lower.startsWith(".") && (lower.endsWith(".epub") || lower.endsWith(".pdf") || lower.endsWith(".txt"));
     }
 
     /** « primary:Documents/Livres » devient « Documents/Livres ». */

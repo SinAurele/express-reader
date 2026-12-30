@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { COPIES, paths } from '../../scripts/vendor.js';
 
-// Si Dependabot met JSZip à jour, ce test échoue tant que src/vendor n'est pas recopié.
-test('la copie de JSZip est celle du paquet npm verrouillé', () => {
-  const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8').replaceAll('\r\n', '\n');
-  assert.ok(read('src/vendor/jszip.min.js') === read('node_modules/jszip/dist/jszip.min.js'),
-    'Lancer : npm run vendor');
-});
+// Si Dependabot met une bibliothèque à jour, ces tests échouent tant que src/vendor n'est pas recopié.
+const read = (url) => readFileSync(url, 'utf8').replaceAll('\r\n', '\n');
+for (const copy of Object.entries(COPIES)) {
+  test(`src/vendor/${copy[1]} est celui du paquet npm verrouillé`, () => {
+    const [from, to] = paths(copy).map(read);
+    assert.ok(from === to, 'Lancer : npm run vendor');
+  });
+}
