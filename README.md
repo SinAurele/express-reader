@@ -3,7 +3,7 @@
 Lecteur de livres numériques en lecture rapide : un mot à la fois, avec un point fixe pour le regard.
 Application Android et site installable sur iPhone et ordinateur, tous deux utilisables sans Internet.
 
-Les livres (EPUB sans DRM, `.txt`, texte collé) sont ouverts et conservés sur l'appareil. Rien n'est envoyé.
+Les livres (EPUB et PDF sans DRM, `.txt`, texte collé) sont ouverts et conservés sur l'appareil. Rien n'est envoyé.
 
 ## Développer
 
@@ -13,6 +13,7 @@ Il faut Node.js 22 ou plus récent.
 npm ci --ignore-scripts
 npm start            # http://localhost:8080
 npm test             # tests unitaires
+npm run vendor       # recopie JSZip et PDF.js après une mise à jour
 npm run test:e2e     # tests dans Chrome (hors ligne, sécurité, lecture)
 ```
 
@@ -20,6 +21,8 @@ npm run test:e2e     # tests dans Chrome (hors ligne, sécurité, lecture)
 | --- | --- |
 | `src/js/text.js` | Découpage en mots, lettre fixe, durées, chapitres (sans DOM) |
 | `src/js/epub.js` | Lecture des EPUB, avec limites de taille |
+| `src/js/pdf.js` | Lecture des PDF avec PDF.js, chargé seulement quand il sert |
+| `src/js/pdf-text.js` | Reconstruction du texte d'un PDF : colonnes, paragraphes, césures, chapitres (sans DOM) |
 | `src/js/player.js` | Rythme de défilement, sans lien avec l'interface |
 | `src/js/storage.js` | Livres, positions et réglages dans le navigateur |
 | `src/js/app.js` | Interface |
@@ -73,7 +76,15 @@ Le site s'installe comme une application : menu de Chrome sur Android et ordinat
 
 ## Limites
 
-Pas de PDF ni de livres protégés par DRM. Les images des livres sont ignorées.
+Pas de livres protégés par DRM. Les images des livres sont ignorées.
+
+Un PDF décrit une mise en page, pas un texte suivi : sa reconstruction est approximative.
+
+- Un PDF numérisé (images de pages) ne contient pas de texte : il est refusé.
+- Les tableaux, formules et légendes sont lus à la suite du texte.
+- Les notes de bas de page sont lues à l'endroit où elles se trouvent.
+- Certains PDF en chinois, japonais ou coréen peuvent rester illisibles.
+- Il faut un navigateur récent ; sur un vieux téléphone, mettre à jour « Android System WebView ».
 
 ## Licence
 

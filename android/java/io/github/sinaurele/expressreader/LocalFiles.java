@@ -15,6 +15,8 @@ final class LocalFiles {
     /** Domaine que Google réserve à cet usage : il ne correspond à aucun site. */
     static final String ORIGIN = "https://appassets.androidplatform.net";
     private static final String BOOKS = "/_book/";
+    private static final String POLICY = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; "
+        + "img-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
 
     private final AssetManager assets;
     private final Library library;
@@ -43,6 +45,8 @@ final class LocalFiles {
 
     private static WebResourceResponse response(int status, String reason, String type, InputStream body) {
         Map<String, String> headers = new HashMap<>();
+        // Un worker (celui qui lit les PDF) n'hérite pas de la règle inscrite dans index.html.
+        headers.put("Content-Security-Policy", POLICY);
         headers.put("X-Content-Type-Options", "nosniff");
         headers.put("Cache-Control", "no-store");
         return new WebResourceResponse(type, "utf-8", status, reason, headers, body);

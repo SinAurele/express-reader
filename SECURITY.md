@@ -10,9 +10,10 @@ Utiliser *Security > Report a vulnerability* sur GitHub plutôt qu'un ticket pub
 | --- | --- |
 | Fuite des livres ou de la lecture | Aucun envoi, aucun compte, aucun traceur. La page a interdiction de contacter un serveur (`connect-src 'none'`). |
 | Livre contenant du code | Seul le texte est extrait et affiché comme texte. La CSP bloque tout script étranger au site. |
-| Livre piégé (« bombe » zip) | 150 Mo par fichier, 80 Mo de texte décompressé, 20 000 éléments, entités XML du fichier ignorées. |
+| PDF contenant du JavaScript | Jamais lancé : le module de PDF.js qui l'exécute n'est pas embarqué. La CSP n'autorise ni `eval` ni WebAssembly. |
+| Livre piégé (« bombe » zip) | 150 Mo par fichier, 80 Mo de texte décompressé, 20 000 éléments, entités XML du fichier ignorées. PDF : 5 000 pages et 20 millions de caractères. |
 | Attaque du serveur | Fichiers statiques seulement : ni PHP, ni base de données, ni formulaire d'envoi. |
-| Dépendance compromise | Une seule à l'exécution (JSZip), copiée dans le dépôt et comparée au paquet verrouillé. Police hébergée localement. |
+| Dépendance compromise | Deux à l'exécution (JSZip et PDF.js), copiées dans le dépôt et comparées aux paquets verrouillés. Police hébergée localement. |
 | Application Android | Aucune permission, pas même Internet. Lecture seule, limitée aux dossiers choisis. Seules les pages embarquées s'affichent. |
 | Chaîne de déploiement | Actions figées par empreinte, jeton en lecture seule par défaut. Aucun mot de passe d'hébergement chez GitHub. Clé de signature réservée à l'environnement `release`. |
 

@@ -89,6 +89,9 @@ const NUMBER = String.raw`(\d+|[ivxlcdm]+|premi[eè]re?|un|une|deux(i[eè]me)?|s
 const HEADING = new RegExp(
   String.raw`^((chapitre|chapter|partie|livre|acte)\s+${NUMBER}(?![\p{L}\p{N}]).{0,70}|${NUMBER.slice(0, -1)})\s+partie|(prologue|[ée]pilogue|avant-propos|pr[ée]face|introduction|conclusion)\s*\.?)$`, 'iu');
 const ROMAN_LINE = /^[IVXLC]+\s*\.?$/;
+const LEADERS = /(\.{3,}|…|(\s\.){3,})\s*\d*$/; // « Chapitre 1 ........ 12 », dans une table des matières
+
+export const isHeading = (line) => (HEADING.test(line) || ROMAN_LINE.test(line)) && !LEADERS.test(line);
 
 /** Texte brut -> chapitres. Repère les titres du type « Chapitre 3 », « IV », « Épilogue ». */
 export function parsePlainText(text) {
@@ -103,7 +106,7 @@ export function parsePlainText(text) {
   for (const line of lines) {
     if (!line) {
       flush();
-    } else if (HEADING.test(line) || ROMAN_LINE.test(line)) {
+    } else if (isHeading(line)) {
       flush();
       if (current.paragraphs.length) chapters.push(current);
       current = { title: line, paragraphs: [] };

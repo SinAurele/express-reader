@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { novel } from './make-pdf.js';
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.woff2': 'font/woff2' };
 const ORIGIN = 'https://appassets.androidplatform.net';
@@ -8,7 +9,7 @@ const ORIGIN = 'https://appassets.androidplatform.net';
 // Remplace la partie Java par un double, et joue l'application avec ses fichiers Android.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
-    const books = [{ id: 'b1', name: 'Été.txt', size: 40 }, { id: 'b2', name: 'Perdu.epub', size: 10 }];
+    const books = [{ id: 'b1', name: 'Été.txt', size: 40 }, { id: 'b2', name: 'Perdu.epub', size: 10 }, { id: 'b3', name: 'Roman.pdf', size: 900 }];
     let folders = [];
     const send = (detail) => setTimeout(() => dispatchEvent(new CustomEvent('android-library', { detail })));
     globalThis.calls = [];
@@ -24,6 +25,7 @@ test.beforeEach(async ({ page }) => {
     const { origin, pathname } = new URL(route.request().url());
     if (origin !== ORIGIN) return route.abort();
     if (pathname === '/_book/b1') return route.fulfill({ body: 'Chapitre 1\nBonjour.\n\nChapitre 2\nFin.' });
+    if (pathname === '/_book/b3') return route.fulfill({ body: novel().buffer });
     const body = await readFile(`build/android-web${pathname}`).catch(() => null);
     return body ? route.fulfill({ body, contentType: TYPES[extname(pathname)] }) : route.fulfill({ status: 404 });
   });
@@ -33,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 
 test('on ajoute un dossier, on y choisit un livre, et sa position est retrouvée', async ({ page }) => {
   await page.click('#btn-add-folder');
-  await expect(page.locator('#folder-list')).toContainText('Documents/Livres2 livres');
+  await expect(page.locator('#folder-list')).toContainText('Documents/Livres3 livres');
   await expect(page.locator('#folder-list')).toContainText('Dossier introuvable');
   await page.fill('#folder-search', 'ete');
   await expect(page.locator('#folder-books li')).toHaveCount(1);
@@ -54,4 +56,12 @@ test('un fichier disparu donne un message, et un dossier se retire', async ({ pa
   await expect(page.locator('#import-status')).toContainText('plus accessible');
   await page.click('#folder-list li:first-child button');
   await expect(page.locator('#folder-list li')).toHaveCount(1);
+});
+
+test('un PDF d’un dossier s’ouvre dans l’application Android', async ({ page }) => {
+  await page.click('#btn-add-folder');
+  await page.fill('#folder-search', 'roman');
+  await page.click('#folder-books button');
+  await expect(page.locator('#book-title')).toHaveText('Roman d\'été');
+  await expect(page.locator('#chapter-title')).toHaveText('Le départ');
 });

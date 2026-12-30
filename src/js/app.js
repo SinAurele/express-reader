@@ -1,6 +1,7 @@
 // Interface : relie la page au lecteur (player), à l'import (epub, text) et à la sauvegarde.
 import { parseEpub } from './epub.js';
 import { device, onFolders, readFolderBook } from './folders.js';
+import { parsePdf } from './pdf.js';
 import { Player } from './player.js';
 import { SAMPLE } from './sample.js';
 import { deleteBook, listBooks, loadValue, saveBook, saveValue } from './storage.js';
@@ -9,7 +10,9 @@ import { parsePlainText, splitAtPivot } from './text.js';
 
 const $ = (id) => document.getElementById(id);
 const PRESETS = [250, 350, 500, 700];
-const CONTEXT_WORDS = 60; // mots affichés de chaque côté quand la lecture est arrêtée
+const CHAPTER_START_WORDS = 15; // en deçà, « précédent » va au chapitre d'avant, même si la lecture vient de repartir
+const CONTEXT_WORDS = 60; // mots gardés de chaque côté du mot en cours
+const CONTEXT_CHUNK = 240; // mots ajoutés d'avance, pour ne pas refaire le bloc à chaque mot
 const PLAY_ICON = 'M7 4v16l13-8z';
 const PAUSE_ICON = 'M6 4h4v16H6zM14 4h4v16h-4z';
 
@@ -17,7 +20,7 @@ const SUN = 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5
 const MOON = 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z';
 const MAX_FILE_BYTES = 150 * 1024 * 1024;
 
-const settings = { wpm: 500, marker: 'both', size: 100, pauses: true, theme: 'auto', ...loadValue('settings', {}) };
+const settings = { wpm: 500, marker: 'both', size: 100, pauses: true, theme: 'auto', keepText: false, ...loadValue('settings', {}) };
 let book = SAMPLE;
 let chapterIndex = 0;
 let wakeLock = null;
@@ -34,7 +37,7 @@ function showWord(index) {
   fitWord();
   $('progress').value = index;
   showRemaining();
-  if (!player.playing) showContext();
+  if (!player.playing || settings.keepText) showContext();
 }
 
 /** Réduit les mots trop longs pour qu'ils tiennent à l'écran sans déplacer le pivot. */
@@ -55,10 +58,26 @@ function showRemaining() {
   $('remaining').textContent = seconds < 60 ? `reste ${seconds} s` : `reste ${Math.round(seconds / 60)} min`;
 }
 
+let shown = { chapter: null, from: 0, to: 0, now: null }; // morceau de chapitre présent dans #context
+
+/** Affiche le texte autour du mot en cours. Tant qu'il est déjà là, seul le surlignage bouge. */
 function showContext() {
-  const { words, starts } = player.chapter;
-  const from = Math.max(0, player.index - CONTEXT_WORDS);
-  const to = Math.min(words.length, player.index + CONTEXT_WORDS);
+  const { chapter, index } = player;
+  const margin = Math.min(chapter.words.length, index + CONTEXT_WORDS);
+  if (shown.chapter !== chapter || index < shown.from || margin > shown.to) fillContext();
+  shown.now?.classList.remove('now');
+  shown.now = $('context').querySelector(`[data-index="${index}"]`);
+  shown.now?.classList.add('now');
+  scrollContext();
+}
+
+function fillContext() {
+  const { chapter, index } = player;
+  const { words, starts } = chapter;
+  // On part d'un début de paragraphe si possible : les lignes gardent alors la même coupe d'un morceau à l'autre.
+  const start = starts.findLast((i) => i <= index - CONTEXT_WORDS) ?? 0;
+  const from = index - start < 600 ? start : index - CONTEXT_WORDS;
+  const to = Math.min(words.length, index + CONTEXT_WORDS + CONTEXT_CHUNK);
   const breaks = new Set(starts);
   const nodes = [];
   for (let i = from; i < to; i++) {
@@ -66,20 +85,26 @@ function showContext() {
     const span = document.createElement('span');
     span.textContent = words[i];
     span.dataset.index = i;
-    if (i === player.index) span.className = 'now';
     nodes.push(span, ' ');
   }
+  $('context').replaceChildren(...nodes);
+  shown = { chapter, from, to, now: null };
+}
+
+/** Garde la ligne en cours au milieu. Ne défile que si l'on a changé de ligne. */
+function scrollContext() {
+  if (!shown.now) return;
   const context = $('context');
-  context.replaceChildren(...nodes);
-  const now = context.querySelector('.now');
-  if (now) context.scrollTop += now.getBoundingClientRect().top - context.getBoundingClientRect().top - context.clientHeight / 2;
+  const top = Math.max(0, shown.now.offsetTop - context.offsetTop - (context.clientHeight - shown.now.offsetHeight) / 2);
+  if (Math.abs(context.scrollTop - top) > 2) context.scrollTop = top;
 }
 
 function showState(playing) {
   document.body.classList.toggle('playing', playing);
   $('play-icon').setAttribute('d', playing ? PAUSE_ICON : PLAY_ICON);
   $('btn-play').setAttribute('aria-label', playing ? 'Arrêter' : 'Lire');
-  if (!playing) { showContext(); savePosition(); }
+  if (!playing || settings.keepText) showContext();
+  if (!playing) savePosition();
   keepScreenOn(playing);
 }
 
@@ -119,6 +144,10 @@ function openChapter(index, word = 0) {
   $('reader').hidden = false;
   $('book-title').textContent = book.title;
   $('chapter-title').textContent = chapter.title;
+  const place = `${index + 1}/${book.chapters.length}`;
+  $('chapter-count').textContent = place;
+  $('btn-chapter-list').setAttribute('aria-label', `Choisir un chapitre, ${place}`);
+  $('btn-next-chapter').disabled = index === book.chapters.length - 1;
   player.load(chapter.paragraphs, word);
   $('progress').max = player.chapter.words.length - 1;
   $('progress').value = player.index;
@@ -149,6 +178,20 @@ function returnToReader() {
 const atChapterEnd = () => !$('chapter-end').hidden;
 const nextChapter = () => startChapter(chapterIndex + 1 < book.chapters.length ? chapterIndex + 1 : 0);
 const togglePlay = () => (atChapterEnd() ? nextChapter() : player.toggle());
+
+/** Change de chapitre sans interrompre la lecture si elle est en cours. */
+function goToChapter(index) {
+  const wasPlaying = player.playing;
+  openChapter(index);
+  if (wasPlaying) player.play();
+}
+
+/** Revient au début du chapitre, ou au chapitre précédent si l'on y est déjà. */
+function previousChapter() {
+  const started = atChapterEnd() || player.index >= CHAPTER_START_WORDS;
+  goToChapter(started ? chapterIndex : Math.max(0, chapterIndex - 1));
+}
+
 const move = (action) => { returnToReader(); action(); };
 
 // --- Réglages ---
@@ -165,6 +208,7 @@ function setSpeed(wpm) {
 
 function applySettings() {
   document.body.dataset.marker = settings.marker;
+  document.body.classList.toggle('keep-text', settings.keepText);
   document.body.style.setProperty('--size', settings.size / 100);
   player.setPauses(settings.pauses);
   if (player.chapter.words.length) { fitWord(); showRemaining(); }
@@ -253,13 +297,19 @@ async function importBook({ name, size, id }, load) {
     if (size > MAX_FILE_BYTES) throw new UserError('Fichier trop volumineux (150 Mo maximum).');
     const data = await load();
     const isZip = new Uint8Array(data, 0, Math.min(2, data.byteLength)).join() === '80,75';
+    const isPdf = new TextDecoder('latin1').decode(data.slice(0, 1024)).includes('%PDF-');
     if (isZip || /\.epub$/i.test(name)) {
       const { title, chapters } = await parseEpub(data);
       await addBook(title, chapters, id);
+    } else if (isPdf || /\.pdf$/i.test(name)) {
+      const { title, chapters } = await parsePdf(data, (page, total) => {
+        if (total > 20 && page % 10 === 0) $('import-status').textContent = `Lecture du PDF : page ${page} sur ${total}…`;
+      });
+      await addBook(title || name.replace(/\.pdf$/i, ''), chapters, id);
     } else if (/\.txt$/i.test(name)) {
       await addBook(name.replace(/\.txt$/i, ''), parsePlainText(decodeText(data)), id);
     } else {
-      throw new UserError('Format non pris en charge : choisissez un EPUB ou un fichier .txt.');
+      throw new UserError('Format non pris en charge : choisissez un EPUB, un PDF ou un fichier .txt.');
     }
   } catch (error) {
     showImportError(error);
@@ -302,7 +352,7 @@ function showFolderBooks() {
     .sort((a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }));
   $('folder-search').hidden = !folders.some((folder) => folder.books.length);
   $('folder-books').replaceChildren(...books.map((entry) => listItem(
-    entry.name.replace(/\.(epub|txt)$/i, ''), entry.folder, () => openFolderBook(entry), book.id === `f${entry.id}`)));
+    entry.name.replace(/\.(epub|pdf|txt)$/i, ''), entry.folder, () => openFolderBook(entry), book.id === `f${entry.id}`)));
 }
 
 function showChapters() {
@@ -358,7 +408,12 @@ onFolders(({ folders: found, error }) => {
   folders = found;
   showFolders();
 });
-$('btn-chapters').onclick = () => openDialog('dlg-chapters', showChapters);
+$('btn-chapters').onclick = $('btn-chapter-list').onclick = () => {
+  openDialog('dlg-chapters', showChapters);
+  $('chapters').children[chapterIndex].scrollIntoView({ block: 'center' });
+};
+$('btn-previous-chapter').onclick = previousChapter;
+$('btn-next-chapter').onclick = () => goToChapter(chapterIndex + 1);
 $('btn-settings').onclick = () => openDialog('dlg-settings');
 $('file').onchange = async (event) => {
   const [file] = event.target.files;
@@ -385,12 +440,16 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setT
 $('set-marker').value = settings.marker;
 $('set-size').value = settings.size;
 $('set-pauses').checked = settings.pauses;
+$('set-keep-text').checked = settings.keepText;
 $('set-marker').onchange = (event) => { settings.marker = event.target.value; applySettings(); };
 $('set-size').oninput = (event) => { settings.size = Number(event.target.value); applySettings(); };
+$('set-keep-text').onchange = (event) => { settings.keepText = event.target.checked; applySettings(); };
 $('set-pauses').onchange = (event) => { settings.pauses = event.target.checked; applySettings(); };
 
 const SHORTCUTS = {
   ' ': togglePlay,
+  PageUp: () => $('btn-previous-chapter').click(),
+  PageDown: () => $('btn-next-chapter').click(),
   ArrowLeft: () => $('btn-back').click(),
   ArrowRight: () => $('btn-forward').click(),
   ArrowUp: () => setSpeed(settings.wpm + 25),
@@ -403,7 +462,7 @@ document.addEventListener('keydown', (event) => {
   if (action) { event.preventDefault(); action(); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { player.pause(); savePosition(); } });
-window.addEventListener('resize', fitWord);
+window.addEventListener('resize', () => { fitWord(); scrollContext(); });
 document.fonts?.ready.then(fitWord);
 
 // --- Démarrage ---
