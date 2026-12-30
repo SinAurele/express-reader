@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Express Reader</title>
+<meta name="claude:search" content="Lecteur de livres numériques en lecture rapide, un mot à la fois (RSVP, comme Spritz). On importe un EPUB, un fichier texte ou un texte collé, on règle la vitesse en mots par minute et une lettre rouge reste au même endroit pour fixer le regard. Page blanche ou sombre, commandes en bas, bouton pour passer au chapitre suivant.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <button id="btn-library" class="quiet">Livres</button>
+  <button id="btn-chapters" class="where" aria-label="Choisir un chapitre">
+    <span id="book-title">Express Reader</span>
+    <span id="chapter-title"></span>
+  </button>
+  <button id="btn-theme" class="quiet icon" aria-label="Passer en mode nuit"><svg viewBox="0 0 24 24"><path id="theme-icon" d=""/></svg></button>
+  <button id="btn-settings" class="quiet icon" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 24 24"><path d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></svg></button>
+</header>
+
+<main>
+  <section id="reader">
+    <div id="stage" aria-hidden="true">
+      <div id="word"><span id="before"></span><span id="pivot"></span><span id="after"></span></div>
+    </div>
+    <p id="hint">Touchez le mot pour lancer la lecture</p>
+    <div id="context" aria-label="Texte autour du mot en cours"></div>
+  </section>
+
+  <section id="chapter-end" hidden>
+    <p id="end-label"></p>
+    <h1 id="end-title"></h1>
+    <button id="btn-next" class="primary"></button>
+    <button id="btn-replay" class="quiet">Relire ce chapitre</button>
+  </section>
+</main>
+
+<footer>
+  <div class="row progress">
+    <input id="progress" type="range" min="0" value="0" aria-label="Position dans le chapitre">
+    <output id="remaining"></output>
+  </div>
+  <div class="row transport">
+    <button id="btn-back" aria-label="Phrase précédente" title="Phrase précédente"><svg class="stroke" viewBox="0 0 24 24"><path d="M12 5.5a8 8 0 1 1-8 8M12.5 1.5l-4 4 4 4"/></svg></button>
+    <button id="btn-play" class="primary" aria-label="Lire"><svg viewBox="0 0 24 24"><path id="play-icon" d="M7 4v16l13-8z"/></svg></button>
+    <button id="btn-forward" aria-label="Phrase suivante" title="Phrase suivante"><svg class="stroke" viewBox="0 0 24 24"><path d="M12 5.5a8 8 0 1 0 8 8M11.5 1.5l4 4-4 4"/></svg></button>
+  </div>
+  <div class="row speed">
+    <button id="btn-slower" aria-label="Ralentir de 25 mots par minute">−</button>
+    <label for="wpm"><b id="wpm-value">500</b> mots/min</label>
+    <button id="btn-faster" aria-label="Accélérer de 25 mots par minute">+</button>
+    <input id="wpm" type="range" min="100" max="1000" step="25" value="500">
+  </div>
+  <div class="row presets" id="presets"></div>
+</footer>
+
+<dialog id="dlg-library" aria-labelledby="h-library">
+  <form method="dialog"><h2 id="h-library">Livres</h2><button class="quiet">Fermer</button></form>
+  <ul id="books"></ul>
+  <section id="folders" hidden>
+    <h3>Mes dossiers</h3>
+    <ul id="folder-list"></ul>
+    <button id="btn-add-folder" class="primary">Ajouter un dossier de livres</button>
+    <input id="folder-search" type="search" placeholder="Chercher un livre" aria-label="Chercher un livre" hidden>
+    <ul id="folder-books"></ul>
+  </section>
+  <label class="file primary">Ouvrir un fichier EPUB ou texte
+    <input id="file" type="file" accept=".epub,.txt,application/epub+zip,text/plain">
+  </label>
+  <p class="note">Le livre est lu sur cet appareil : il n’est jamais envoyé sur Internet.</p>
+  <p id="import-status" role="status"></p>
+  <details>
+    <summary>Coller un texte</summary>
+    <textarea id="paste" rows="6" aria-label="Texte à lire"></textarea>
+    <button id="btn-paste" class="primary">Lire ce texte</button>
+  </details>
+</dialog>
+
+<dialog id="dlg-chapters" aria-labelledby="h-chapters">
+  <form method="dialog"><h2 id="h-chapters">Chapitres</h2><button class="quiet">Fermer</button></form>
+  <ol id="chapters"></ol>
+</dialog>
+
+<dialog id="dlg-settings" aria-labelledby="h-settings">
+  <form method="dialog"><h2 id="h-settings">Réglages</h2><button class="quiet">Fermer</button></form>
+  <label>Apparence
+    <select id="set-theme">
+      <option value="auto">Comme l’appareil</option>
+      <option value="light">Jour</option>
+      <option value="dark">Nuit</option>
+    </select>
+  </label>
+  <label>Point fixe
+    <select id="set-marker">
+      <option value="both">Lettre rouge et barres</option>
+      <option value="letter">Lettre rouge seule</option>
+      <option value="bars">Barres seules</option>
+    </select>
+  </label>
+  <label>Taille du mot <input id="set-size" type="range" min="60" max="140" step="10"></label>
+  <label class="check"><input id="set-pauses" type="checkbox"> Ralentir sur la ponctuation et les mots longs</label>
+  <p class="note">La vitesse moyenne reste celle choisie : les mots courts passent un peu plus vite.</p>
+  <p class="note">Clavier : espace pour lire ou arrêter, flèches gauche et droite pour changer de phrase, haut et bas pour la vitesse.</p>
+  <p class="note">Logiciel libre sous licence Apache 2.0. <a href="https://github.com/sinarat/express-reader">Code source</a></p>
+</dialog>
+
+<script src="vendor/jszip.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

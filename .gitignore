@@ -1,0 +1,13 @@
+node_modules/
+dist/
+build/
+test-results/
+playwright-report/
+.env*
+*.pem
+*.key
+*.jks
+*.keystore
+*.epub
+*.apk
+Claude outputs/
