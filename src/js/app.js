@@ -20,7 +20,7 @@ const SUN = 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5
 const MOON = 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z';
 const MAX_FILE_BYTES = 150 * 1024 * 1024;
 
-const settings = { wpm: 500, marker: 'both', size: 100, pauses: true, theme: 'auto', keepText: false, ...loadValue('settings', {}) };
+const settings = { wpm: 350, marker: 'both', size: 100, pauses: true, theme: 'auto', keepText: false, ...loadValue('settings', {}) };
 let book = SAMPLE;
 let chapterIndex = 0;
 let wakeLock = null;
