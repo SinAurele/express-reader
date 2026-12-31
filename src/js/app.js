@@ -28,6 +28,7 @@ const settings = { wpm: 350, marker: 'both', size: 100, pauses: true, theme: 'au
 let book = SAMPLE;
 let chapterIndex = 0;
 let wakeLock = null;
+let importing = 0;
 
 const player = new Player({ onWord: showWord, onState: showState, onEnd: showChapterEnd });
 
@@ -305,6 +306,7 @@ function deleteButton(entry) {
 /** Remplace la ligne du livre par un champ pour changer son titre. */
 function renameButton(entry, item) {
   const button = iconButton(`Renommer « ${entry.title} »`, PENCIL_ICON);
+  button.dataset.rename = entry.id;
   button.onclick = () => {
     const form = document.createElement('div');
     form.className = 'rename';
@@ -323,9 +325,12 @@ function renameButton(entry, item) {
     cancel.onclick = showLibrary;
     save.onclick = () => renameBook(entry, input.value);
     input.onkeydown = (event) => {
-      if (event.key === 'Enter') renameBook(entry, input.value);
+      if (event.key === 'Enter' && !event.isComposing) renameBook(entry, input.value);
       // Échap annule la saisie sans fermer la fenêtre.
-      if (event.key === 'Escape') { event.preventDefault(); showLibrary(); }
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        showLibrary().then(() => $('books').querySelector(`[data-rename="${CSS.escape(entry.id)}"]`)?.focus());
+      }
     };
     form.append(input, save, cancel);
     item.replaceChildren(form);
@@ -337,7 +342,8 @@ function renameButton(entry, item) {
 async function renameBook(entry, value) {
   const title = value.trim().slice(0, MAX_TITLE);
   if (title && title !== entry.title) {
-    await saveBook({ ...entry, title });
+    const kept = await saveBook({ ...entry, title });
+    $('import-status').textContent = kept ? '' : 'Titre changé, mais ce navigateur ne peut pas le conserver.';
     if (entry.id === book.id) {
       book.title = title;
       $('book-title').textContent = title;
@@ -369,6 +375,7 @@ function showImportError(error) {
 /** Lit un livre fourni par `load`, puis l'ouvre. */
 async function importBook({ name, size, id }, load) {
   $('import-status').textContent = `Ouverture de ${name}…`;
+  importing++;
   try {
     if (size > MAX_FILE_BYTES) throw new UserError('Fichier trop volumineux (150 Mo maximum).');
     const data = await load();
@@ -389,6 +396,8 @@ async function importBook({ name, size, id }, load) {
     }
   } catch (error) {
     showImportError(error);
+  } finally {
+    importing--;
   }
 }
 
@@ -520,7 +529,7 @@ for (const dialog of document.querySelectorAll('dialog')) {
   };
   let started = false;
   dialog.addEventListener('pointerdown', (event) => { started = outside(event); });
-  dialog.addEventListener('click', (event) => { if (started && outside(event)) dialog.close(); });
+  dialog.addEventListener('click', (event) => { if (started && !importing && outside(event)) dialog.close(); });
 }
 
 for (const name of ['accent', 'bar']) {
