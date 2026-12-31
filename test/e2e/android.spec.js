@@ -77,7 +77,7 @@ test('la mise à jour se vérifie puis s’installe depuis les réglages', async
   });
   await page.reload();
   await page.click('#btn-settings');
-  await expect(page.locator('#update-status')).toHaveText('Version installée : 0.6.0');
+  await expect(page.locator('#update-version')).toHaveText('Version installée : 0.6.0');
   await expect(page.locator('#btn-install-update')).toBeHidden();
   await page.click('#btn-check-update');
   await expect(page.locator('#update-status')).toContainText('9.9.9 est disponible');

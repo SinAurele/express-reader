@@ -261,3 +261,43 @@ test('changer de chapitre n’interrompt pas la lecture, et marche depuis l’é
   await expect(page.locator('#chapter-count')).toHaveText('1/3');
   await expect(page.locator('#progress')).toHaveValue('0');
 });
+
+test('un livre se renomme, puis se supprime en deux touchers', async ({ page }) => {
+  await importBook(page, { name: 'brouillon.txt', mimeType: 'text/plain', buffer: Buffer.from('Bonjour à tous.') });
+  await page.click('#btn-library');
+  await page.click('button[aria-label="Renommer « brouillon »"]');
+  await page.fill('.rename input', 'Mon roman');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#books li').first()).toContainText('Mon roman');
+  await expect(page.locator('#book-title')).toHaveText('Mon roman');
+  await page.reload();
+  await expect(page.locator('#book-title')).toHaveText('Mon roman');
+  await page.click('#btn-library');
+  const trash = page.locator('#books li').first().locator('button').last();
+  await trash.click();
+  await expect(trash).toHaveText('Supprimer ?');
+  await trash.click();
+  await expect(page.locator('#books li')).toHaveCount(1);
+});
+
+test('toucher en dehors ferme la fenêtre, pas toucher dedans', async ({ page }) => {
+  await page.click('#btn-settings');
+  await page.click('#h-settings');
+  await expect(page.locator('#dlg-settings')).toBeVisible();
+  await page.mouse.click(3, 3);
+  await expect(page.locator('#dlg-settings')).toBeHidden();
+});
+
+test('les couleurs choisies restent après rechargement, de jour comme de nuit', async ({ page }) => {
+  const colors = () => page.evaluate(() => [
+    getComputedStyle(document.querySelector('#pivot')).color,
+    getComputedStyle(document.querySelector('footer')).backgroundColor,
+  ]);
+  await page.click('#btn-settings');
+  await page.check('input[name=accent][value=blue]');
+  await page.check('input[name=bar][value=forest]');
+  await page.reload();
+  expect(await colors()).toEqual(['rgb(29, 95, 209)', 'rgb(16, 41, 31)']);
+  await page.click('#btn-theme');
+  expect(await colors()).toEqual(['rgb(110, 168, 255)', 'rgb(16, 41, 31)']);
+});

@@ -234,6 +234,19 @@ public final class MainActivity extends Activity {
             });
         }
 
+        /** « #rrggbb » : la barre de navigation prend la couleur de la barre du bas. */
+        @JavascriptInterface
+        public void setBarColor(final String color) {
+            if (color == null || !color.matches("#[0-9a-fA-F]{6}")) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                @SuppressWarnings("deprecation")
+                public void run() {
+                    getWindow().setNavigationBarColor(Color.parseColor(color));
+                }
+            });
+        }
+
         @JavascriptInterface
         public void setDark(final boolean dark) {
             runOnUiThread(new Runnable() {

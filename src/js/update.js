@@ -16,15 +16,19 @@ export function setUpUpdates($) {
   $('update').hidden = false;
   const version = device.appVersion();
   if (!version) {
-    $('update-status').textContent = 'Version d’essai : seule la version signée peut se mettre à jour.';
+    $('update-version').textContent = 'Version d’essai : seule la version signée peut se mettre à jour.';
     $('btn-check-update').hidden = true;
     return;
   }
-  $('update-status').textContent = `Version installée : ${version}`;
+  $('update-version').textContent = `Version installée : ${version}`;
+  const show = (message) => {
+    $('update-status').hidden = false;
+    $('update-status').textContent = message;
+  };
   $('btn-check-update').onclick = () => {
     $('btn-check-update').disabled = true;
     $('btn-install-update').hidden = true;
-    $('update-status').textContent = 'Vérification…';
+    show('Vérification…');
     device.checkUpdate();
   };
   $('btn-install-update').onclick = () => {
@@ -33,10 +37,11 @@ export function setUpUpdates($) {
   };
   addEventListener('android-update', ({ detail }) => {
     const { state } = detail;
-    $('update-status').textContent = MESSAGES[state](detail.version);
+    show(MESSAGES[state](detail.version));
     $('btn-check-update').disabled = state === 'downloading';
     $('btn-install-update').disabled = state === 'downloading';
     if (state === 'available') $('btn-install-update').hidden = false;
     if (state === 'current') $('btn-install-update').hidden = true;
+    $('update-status').scrollIntoView({ block: 'nearest' });
   });
 }

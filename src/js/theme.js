@@ -8,7 +8,10 @@ globalThis.applyTheme = (theme) => {
   return mode === 'dark';
 };
 try {
-  globalThis.applyTheme(JSON.parse(localStorage.getItem('express-reader:settings'))?.theme);
+  const saved = JSON.parse(localStorage.getItem('express-reader:settings'));
+  globalThis.applyTheme(saved?.theme);
+  if (saved?.accent) document.documentElement.dataset.accent = saved.accent;
+  if (saved?.bar) document.documentElement.dataset.bar = saved.bar;
 } catch {
   globalThis.applyTheme('auto');
 }
