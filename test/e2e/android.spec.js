@@ -77,11 +77,15 @@ test('la mise à jour se vérifie puis s’installe depuis les réglages', async
   });
   await page.reload();
   await page.click('#btn-settings');
-  await expect(page.locator('#update-status')).toHaveText('Version installée : 0.6.0');
+  await expect(page.locator('#app-version')).toHaveText(/Express Reader \d+\.\d+\.\d+/);
+  await expect(page.locator('#update-version')).toHaveText('Version installée : 0.6.0');
   await expect(page.locator('#btn-install-update')).toBeHidden();
   await page.click('#btn-check-update');
   await expect(page.locator('#update-status')).toContainText('9.9.9 est disponible');
   await page.click('#btn-install-update');
   await expect(page.locator('#update-status')).toContainText('Téléchargement');
   await expect(page.locator('#btn-install-update')).toBeDisabled();
+  await page.evaluate(() => dispatchEvent(new CustomEvent('android-update', { detail: { state: 'confirm', version: '' } })));
+  await expect(page.locator('#btn-install-update')).toBeEnabled();
+  await expect(page.locator('#btn-check-update')).toBeEnabled();
 });

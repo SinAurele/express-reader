@@ -5,7 +5,8 @@ const MESSAGES = {
   current: () => 'L’application est à jour.',
   available: (version) => `La version ${version} est disponible.`,
   downloading: (version) => `Téléchargement de la version ${version}…`,
-  permission: () => 'Autorisez l’installation pour Express Reader, revenez ici, puis touchez à nouveau « Installer ».',
+  permission: () => 'Autorisez l’installation pour Express Reader, revenez ici, puis touchez à nouveau « Installer la mise à jour ».',
+  confirm: () => 'Confirmez l’installation dans la fenêtre d’Android.',
   cancelled: () => 'Mise à jour annulée.',
   refused: () => 'Android a refusé la mise à jour.',
   failed: () => 'Impossible de vérifier ou de télécharger. Vérifiez la connexion Internet.',
@@ -16,15 +17,19 @@ export function setUpUpdates($) {
   $('update').hidden = false;
   const version = device.appVersion();
   if (!version) {
-    $('update-status').textContent = 'Version d’essai : seule la version signée peut se mettre à jour.';
+    $('update-version').textContent = 'Version d’essai : seule la version signée peut se mettre à jour.';
     $('btn-check-update').hidden = true;
     return;
   }
-  $('update-status').textContent = `Version installée : ${version}`;
+  $('update-version').textContent = `Version installée : ${version}`;
+  const show = (message) => {
+    $('update-status').hidden = false;
+    $('update-status').textContent = message;
+  };
   $('btn-check-update').onclick = () => {
     $('btn-check-update').disabled = true;
     $('btn-install-update').hidden = true;
-    $('update-status').textContent = 'Vérification…';
+    show('Vérification…');
     device.checkUpdate();
   };
   $('btn-install-update').onclick = () => {
@@ -33,10 +38,11 @@ export function setUpUpdates($) {
   };
   addEventListener('android-update', ({ detail }) => {
     const { state } = detail;
-    $('update-status').textContent = MESSAGES[state](detail.version);
+    show(MESSAGES[state](detail.version));
     $('btn-check-update').disabled = state === 'downloading';
     $('btn-install-update').disabled = state === 'downloading';
     if (state === 'available') $('btn-install-update').hidden = false;
     if (state === 'current') $('btn-install-update').hidden = true;
+    $('update-status').scrollIntoView({ block: 'nearest' });
   });
 }

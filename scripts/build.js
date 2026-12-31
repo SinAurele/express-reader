@@ -11,6 +11,14 @@ const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 rmSync(dist, { recursive: true, force: true });
 cpSync(src, dist, { recursive: true });
 
+// Le numéro affiché dans les réglages vient de package.json, comme celui de l'APK.
+const { version: appVersion } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+function writeVersion(folder) {
+  const path = `${folder}index.html`;
+  writeFileSync(path, readFileSync(path, 'utf8').replace('__APP_VERSION__', appVersion));
+}
+writeVersion(dist);
+
 const files = readdirSync(dist, { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isFile())
   .map((entry) => `${entry.parentPath}/${entry.name}`.replaceAll('\\', '/').slice(dist.length).replace(/^\//, ''))
@@ -30,6 +38,7 @@ writeFileSync(`${dist}sw.js`, worker);
 const android = fileURLToPath(new URL('../build/android-web/', import.meta.url));
 rmSync(android, { recursive: true, force: true });
 cpSync(src, android, { recursive: true });
+writeVersion(android);
 for (const file of ['.htaccess', 'sw.js', 'manifest.webmanifest']) rmSync(android + file);
 for (const file of ['LICENSE', 'NOTICE']) cpSync(fileURLToPath(new URL(`../${file}`, import.meta.url)), android + file);
 const page = readFileSync(`${android}index.html`, 'utf8');

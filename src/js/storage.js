@@ -26,7 +26,8 @@ async function run(mode, action) {
 
 export async function listBooks() {
   const stored = await run('readonly', (store) => store.getAll()).catch(() => []);
-  return [...stored, ...memory.values()].sort((a, b) => b.addedAt - a.addedAt);
+  // La copie en mémoire est la plus récente : elle remplace celle qui est enregistrée.
+  return [...stored.filter((book) => !memory.has(book.id)), ...memory.values()].sort((a, b) => b.addedAt - a.addedAt);
 }
 
 /** Renvoie false si le livre n'a pu être gardé qu'en mémoire. */

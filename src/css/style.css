@@ -1,12 +1,25 @@
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-display:swap;src:url(../fonts/atkinson-400.woff2) format("woff2")}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-display:swap;src:url(../fonts/atkinson-700.woff2) format("woff2")}
 :root{color-scheme:light;
-  --bg:#ffffff;--ink:#19171b;--soft:#69646d;--red:#d9142b;--line:#d8d4da;
-  --dock:#19171b;--dock-ink:#f6f3f4;--dock-soft:#b9b2bc;--key:#38343c;--button:#d9142b}
+  --bg:#ffffff;--ink:#19171b;--soft:#69646d;--accent:#d9142b;--line:#d8d4da;
+  --dock:#19171b;--dock-ink:#f6f3f4;--dock-soft:#b9b2bc;--key:#38343c;--button:#d9142b;--on-dock:#ff5263}
 /* data-mode est posé par js/theme.js. !important : une page qui nous intègre peut imposer son color-scheme. */
 :root[data-mode=light]{color-scheme:light!important}
 :root[data-mode=dark]{color-scheme:dark!important;
-  --bg:#121113;--ink:#eeebe8;--soft:#a7a1aa;--red:#ff5263;--line:#3a363d;--dock:#211e24}
+  --bg:#121113;--ink:#eeebe8;--soft:#a7a1aa;--accent:#ff5263;--line:#3a363d;--dock:#211e24}
+/* Couleurs au choix. Des teintes fixes : chacune reste lisible le jour comme la nuit. */
+:root[data-accent=blue]{--accent:#1d5fd1;--button:#1d5fd1;--on-dock:#6ea8ff}
+:root[data-accent=green]{--accent:#0f7a3d;--button:#0f7a3d;--on-dock:#4ade80}
+:root[data-accent=orange]{--accent:#b45309;--button:#b45309;--on-dock:#fbbf24}
+:root[data-accent=violet]{--accent:#7c3aed;--button:#7c3aed;--on-dock:#b794ff}
+:root[data-mode=dark][data-accent=blue]{--accent:#6ea8ff}
+:root[data-mode=dark][data-accent=green]{--accent:#4ade80}
+:root[data-mode=dark][data-accent=orange]{--accent:#fbbf24}
+:root[data-mode=dark][data-accent=violet]{--accent:#b794ff}
+:root[data-bar=navy]{--dock:#10213f;--key:#26395c}
+:root[data-bar=forest]{--dock:#10291f;--key:#254437}
+:root[data-bar=wine]{--dock:#3a1220;--key:#592a39}
+:root[data-bar=slate]{--dock:#2b3440;--key:#45505f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -14,7 +27,7 @@ body{margin:0;display:flex;flex-direction:column;background:var(--bg);color:var(
   font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 button{min-height:44px;border:0;border-radius:8px;padding:0 16px;background:none;cursor:pointer}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .primary{background:var(--button);color:#fff;font-weight:700}
 .quiet{color:var(--soft)}
 .quiet:hover{color:var(--ink)}
@@ -37,9 +50,9 @@ main{flex:1;min-height:0;display:flex}
   font-size:calc(clamp(38px,9vw,76px)*var(--size,1)*var(--fit,1))}
 #before{justify-self:end}
 #after{justify-self:start}
-#pivot{color:var(--red)}
+#pivot{color:var(--accent)}
 [data-marker=bars] #pivot{color:inherit}
-#stage::before,#stage::after{content:"";position:absolute;left:38%;width:3px;margin-left:-1.5px;height:26px;background:var(--red)}
+#stage::before,#stage::after{content:"";position:absolute;left:38%;width:3px;margin-left:-1.5px;height:26px;background:var(--accent)}
 #stage::before{top:calc(50% - 90px)}
 #stage::after{top:calc(50% + 64px)}
 [data-marker=letter] #stage::before,[data-marker=letter] #stage::after{display:none}
@@ -47,7 +60,7 @@ main{flex:1;min-height:0;display:flex}
 #context{height:9.6em;width:100%;max-width:700px;padding:8px 20px 16px;overflow-y:auto;color:var(--soft)}
 #context span{cursor:pointer;border-radius:3px}
 #context span:hover{color:var(--ink)}
-#context .now{background:var(--red);color:var(--bg);box-shadow:0 0 0 2px var(--red)}
+#context .now{background:var(--accent);color:var(--bg);box-shadow:0 0 0 2px var(--accent)}
 .playing header{opacity:.3}
 .playing #context,.playing #hint{visibility:hidden}
 .keep-text.playing #context{visibility:visible}
@@ -66,9 +79,9 @@ footer svg{width:26px;height:26px;fill:currentColor;display:block}
 footer .transport button{display:grid;place-items:center;width:52px;height:48px;padding:0}
 footer button:disabled{opacity:.35;cursor:default}
 #btn-chapter-list{display:flex;align-items:center;gap:8px;padding:0 12px;flex:none;font-variant-numeric:tabular-nums}
-footer #btn-play{background:var(--button);width:96px;height:56px}
+footer #btn-play{background:var(--button);width:96px;height:56px;box-shadow:0 0 0 1px #ffffff59}
 footer :focus-visible{outline-color:#fff}
-input[type=range]{flex:1;height:44px;margin:0;accent-color:#ff5263;cursor:pointer}
+input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--on-dock);cursor:pointer}
 #remaining{font-size:15px;color:var(--dock-soft);white-space:nowrap;min-width:6.2em;text-align:right}
 .speed button{font-size:24px;width:52px;padding:0;flex:none}
 .speed label{white-space:nowrap;text-align:center;width:9.2em;flex:none}
@@ -96,14 +109,36 @@ dialog ul,dialog ol{list-style:none;margin:0 0 16px;padding:0}
 dialog li{display:flex;border-top:1px solid var(--line)}
 dialog li button:first-child{flex:1;text-align:left;padding:10px 4px;overflow-wrap:anywhere}
 dialog li small{display:block;color:var(--soft);font-size:14px}
-dialog li [aria-current=true]{color:var(--red);font-weight:700}
+dialog li [aria-current=true]{color:var(--accent);font-weight:700}
 dialog label{display:block;margin-block:12px}
 dialog select,textarea{display:block;width:100%;min-height:44px;padding:8px 10px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-#set-size{display:block;width:100%}
-.check input{width:20px;height:20px;vertical-align:-4px;accent-color:var(--button)}
+#set-size{display:block;width:100%;accent-color:var(--button)}
+dialog label.check{display:flex;gap:10px;align-items:flex-start}
+.check input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--button)}
+.check small{display:block;color:var(--soft);font-size:14px}
+dialog h3{margin:20px 0 4px}
+.swatches{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0;padding:0;border:0}
+.swatches legend{padding:0;margin-bottom:8px}
+.swatches input{appearance:none;width:44px;height:44px;margin:0;border-radius:50%;border:2px solid var(--line);background:var(--swatch);cursor:pointer}
+.swatches input:checked{border-color:var(--ink);box-shadow:inset 0 0 0 4px var(--bg)}
+.swatches [value=red]{--swatch:#d9142b}.swatches [value=blue]{--swatch:#1d5fd1}.swatches [value=green]{--swatch:#0f7a3d}
+.swatches [value=orange]{--swatch:#b45309}.swatches [value=violet]{--swatch:#7c3aed}.swatches [value=default]{--swatch:#19171b}
+.swatches [value=navy]{--swatch:#10213f}.swatches [value=forest]{--swatch:#10291f}.swatches [value=wine]{--swatch:#3a1220}
+.swatches [value=slate]{--swatch:#2b3440}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 8px;font-size:15px}
+.keys dt{font-weight:700}.keys dd{margin:0;color:var(--soft)}
+@media(hover:none){#keyboard-help{display:none}}
+.outline{width:100%;border:2px solid var(--accent);font-weight:700}
+.outline:disabled,.primary:disabled{opacity:.5;cursor:default}
+.status{margin:12px 0;padding:12px 14px;border-left:4px solid var(--accent);border-radius:8px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));font-weight:700}
+#btn-install-update{width:100%}
+.about{margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
+.rename{display:flex;flex:1;flex-wrap:wrap;gap:6px;padding:6px 0}
+.rename input{flex:1 1 100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+dialog li .confirm{color:var(--accent);font-weight:700}
 .file{position:relative;padding:12px;border-radius:8px;text-align:center;cursor:pointer}
 .file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
-.file:focus-within{outline:3px solid var(--red);outline-offset:2px}
+.file:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 summary{min-height:44px;padding-block:9px;cursor:pointer}
 #btn-paste{margin-top:10px}
 #import-status{margin:8px 0;min-height:1.5em}
@@ -116,4 +151,4 @@ dialog input[type=search]{display:block;width:100%;min-height:44px;padding:8px 1
 #folder-list{margin-bottom:10px}
 #folder-list span{flex:1;padding:10px 4px;overflow-wrap:anywhere}
 #btn-add-folder{width:100%;margin-bottom:14px}
-a{color:var(--red)}
+a{color:var(--accent)}

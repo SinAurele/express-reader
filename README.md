@@ -1,89 +1,43 @@
 # Express Reader
 
-Lecteur de livres numériques en lecture rapide : un mot à la fois, avec un point fixe pour le regard.
-Application Android et site installable sur iPhone et ordinateur, tous deux utilisables sans Internet.
+**Lisez vos livres un mot à la fois, sans bouger les yeux.**
 
-Les livres (EPUB et PDF sans DRM, `.txt`, texte collé) sont ouverts et conservés sur l'appareil. Rien n'est envoyé.
+Express Reader affiche le texte mot après mot, au même endroit. Une lettre colorée sert de point fixe au
+regard, et vous choisissez la vitesse. Aucun compte, aucune publicité, aucun traceur : vos livres restent sur
+votre appareil.
 
-## Développer
+**[Essayer dans le navigateur](https://sinaurele.github.io/express-reader/)** ·
+**[Télécharger l'application Android](https://github.com/SinAurele/express-reader/releases/latest)**
 
-Il faut Node.js 22 ou plus récent.
+## Ce que vous pouvez faire
 
-```
-npm ci --ignore-scripts
-npm start            # http://localhost:8080
-npm test             # tests unitaires
-npm run vendor       # recopie JSZip et PDF.js après une mise à jour
-npm run test:e2e     # tests dans Chrome (hors ligne, sécurité, lecture)
-```
+- Ouvrir un livre EPUB ou PDF sans protection (DRM), un fichier `.txt` ou un texte collé.
+- Régler la vitesse, de 100 à 1000 mots par minute, avec des pauses sur la ponctuation.
+- Passer d'un chapitre ou d'une phrase à l'autre, et reprendre là où vous étiez.
+- Garder le texte affiché sous le mot, et toucher un mot pour y aller.
+- Lire de jour ou de nuit, et choisir vos couleurs.
+- Ranger vos livres : les renommer, les supprimer. Sur Android, ajouter des dossiers entiers.
+- Lire sans connexion Internet.
 
-| Emplacement | Rôle |
-| --- | --- |
-| `src/js/text.js` | Découpage en mots, lettre fixe, durées, chapitres (sans DOM) |
-| `src/js/epub.js` | Lecture des EPUB, avec limites de taille |
-| `src/js/pdf.js` | Lecture des PDF avec PDF.js, chargé seulement quand il sert |
-| `src/js/pdf-text.js` | Reconstruction du texte d'un PDF : colonnes, paragraphes, césures, chapitres (sans DOM) |
-| `src/js/player.js` | Rythme de défilement, sans lien avec l'interface |
-| `src/js/storage.js` | Livres, positions et réglages dans le navigateur |
-| `src/js/app.js` | Interface |
-| `src/sw.js` | Fonctionnement hors ligne |
-| `src/.htaccess` | HTTPS et en-têtes de sécurité (Apache) |
-| `scripts/build.js` | `src/` vers `dist/` (site) et `build/android-web/` (APK), sans dépendance |
+## Installer
 
-## Application Android
+**Android** : téléchargez le fichier `.apk` de la
+[dernière version](https://github.com/SinAurele/express-reader/releases/latest) puis ouvrez-le. L'application ne
+vient pas du Play Store : Android demande d'autoriser l'installation depuis votre navigateur. Sur certains
+téléphones Samsung, le « Bloqueur automatique » doit être désactivé le temps de l'installation, et peut-être
+aussi pour les mises à jour.
+Ensuite, *Réglages > Vérifier les mises à jour* suffit.
 
-`npm run apk` construit `build/ExpressReader-VERSION-essai.apk`, avec les outils du SDK Android, Java et `zip`
-(sous Windows : dans WSL). L'APK d'essai s'installe à côté de la version finale.
+**iPhone et iPad** : ouvrez le [site](https://sinaurele.github.io/express-reader/) dans Safari, puis
+*Partager > Sur l'écran d'accueil*.
 
-L'application n'utilise Internet que pour la mise à jour, à la demande (voir plus bas). Elle ne lit que les dossiers choisis par
-l'utilisateur, sous-dossiers compris. Android interdit de choisir la racine du stockage ou le dossier
-Téléchargements lui-même : créer par exemple `Documents/Livres`.
+**Ordinateur** : ouvrez le [site](https://sinaurele.github.io/express-reader/) et, dans Chrome ou Edge,
+installez-le depuis le menu du navigateur.
 
-| Emplacement | Rôle |
-| --- | --- |
-| `android/java/.../MainActivity.java` | Affiche les pages embarquées, relie la page au téléphone |
-| `android/java/.../Library.java` | Dossiers autorisés et liste des livres |
-| `android/java/.../LocalFiles.java` | Fournit les fichiers à la page, sans réseau |
-| `android/java/.../Updater.java` | Mise à jour depuis la dernière version publiée |
-| `src/js/update.js` | Côté page |
-| `src/js/folders.js` | Côté page |
+## À savoir avant de commencer
 
-### Mettre à jour depuis l'application
-
-*Réglages > Vérifier s'il y a une mise à jour* interroge la dernière version publiée dans *Releases*, télécharge
-l'APK puis le confie à Android, qui demande confirmation. La première fois, il faut aussi autoriser
-l'application à installer des mises à jour.
-
-Cela ne marche qu'avec l'APK signé : installez-le une fois à la main. La version d'essai, dont la clé change,
-ne se met pas à jour.
-
-### Publier une version
-
-1. Une seule fois, créer la clé de signature, **hors du dépôt**, et en garder une copie sûre. Sans elle, plus aucune mise à jour n'est possible.
-
-   ```
-   keytool -genkeypair -keystore release.keystore -alias express-reader -keyalg RSA -keysize 4096 -validity 10000
-   ```
-
-2. Sur GitHub, créer l'environnement `release` avec validation manuelle, limité aux étiquettes `v*`, et ses secrets `KEYSTORE_PASSWORD` et `KEYSTORE_BASE64`. En PowerShell, ce dernier se copie avec :
-
-   ```
-   [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\release.keystore")) | Set-Clipboard
-   ```
-
-3. À chaque version : changer `version` dans `package.json`, puis `git tag v0.6.0` et `git push origin v0.6.0`. L'APK signé apparaît dans *Releases*.
-
-## Site web
-
-Chaque modification de `main` est testée, puis mise en ligne par GitHub Pages si les tests passent.
-
-1. *Settings > Pages > Source* : choisir « GitHub Actions ».
-2. *Settings > Secrets and variables > Actions > Variables* : ajouter `PAGES_ENABLED` = `true`.
-3. Facultatif, pour utiliser son propre domaine : créer chez son fournisseur une entrée CNAME vers `sinaurele.github.io`, puis saisir ce domaine dans *Settings > Pages* et cocher *Enforce HTTPS*.
-
-Le site fonctionne aussi sur un hébergement Apache ordinaire : `npm run build`, puis copier `dist/` à la main.
-
-Le site s'installe comme une application : menu de Chrome sur Android et ordinateur, Partager puis « Sur l'écran d'accueil » dans Safari sur iPhone.
+La lecture rapide convient surtout aux textes faciles. Sans retour en arrière naturel, on retient moins bien les
+détails quand la vitesse monte : commencez vers 350 mots par minute et ralentissez si le texte est dense.
 
 ## Limites
 
@@ -97,7 +51,14 @@ Un PDF décrit une mise en page, pas un texte suivi : sa reconstruction est appr
 - Certains PDF en chinois, japonais ou coréen peuvent rester illisibles.
 - Il faut un navigateur récent ; sur un vieux téléphone, mettre à jour « Android System WebView ».
 
+## Vos données
+
+Les livres ne sont jamais envoyés sur Internet. L'application Android ne se connecte qu'à GitHub, et seulement
+quand vous lui demandez de vérifier les mises à jour. Détails dans [SECURITY.md](SECURITY.md).
+
 ## Licence
 
 [Apache 2.0](LICENSE) : le code peut être utilisé, modifié et redistribué, y compris dans un produit payant.
 Toute redistribution doit conserver les mentions du fichier [NOTICE](NOTICE), qui citent ce projet.
+
+Pour contribuer ou construire l'application : [DEVELOPPEMENT.md](DEVELOPPEMENT.md).

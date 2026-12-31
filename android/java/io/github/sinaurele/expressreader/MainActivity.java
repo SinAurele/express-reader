@@ -70,6 +70,18 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        Updater.onForeground(this, true);
+    }
+
+    @Override
+    protected void onPause() {
+        Updater.onForeground(this, false);
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         Updater.listener = null;
         worker.shutdownNow();
@@ -230,6 +242,19 @@ public final class MainActivity extends Activity {
                 @Override public void run() {
                     if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            });
+        }
+
+        /** « #rrggbb » : la barre de navigation prend la couleur de la barre du bas. */
+        @JavascriptInterface
+        public void setBarColor(final String color) {
+            if (color == null || !color.matches("#[0-9a-fA-F]{6}")) return;
+            runOnUiThread(new Runnable() {
+                @Override
+                @SuppressWarnings("deprecation")
+                public void run() {
+                    getWindow().setNavigationBarColor(Color.parseColor(color));
                 }
             });
         }

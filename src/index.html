@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Express Reader</title>
-<meta name="claude:search" content="Lecteur de livres numériques en lecture rapide, un mot à la fois (RSVP, comme Spritz). On importe un EPUB, un PDF, un fichier texte ou un texte collé, on règle la vitesse en mots par minute et une lettre rouge reste au même endroit pour fixer le regard. Page blanche ou sombre, commandes en bas, bouton pour passer au chapitre suivant.">
+<meta name="claude:search" content="Lecteur de livres numériques en lecture rapide, un mot à la fois (RSVP, comme Spritz). On importe un EPUB, un PDF, un fichier texte ou un texte collé, on règle la vitesse en mots par minute et une lettre colorée reste au même endroit pour fixer le regard. Page blanche ou sombre, commandes en bas, bouton pour passer au chapitre suivant.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
@@ -93,6 +93,8 @@
 
 <dialog id="dlg-settings" aria-labelledby="h-settings">
   <form method="dialog"><h2 id="h-settings">Réglages</h2><button class="quiet">Fermer</button></form>
+
+  <h3>Affichage</h3>
   <label>Apparence
     <select id="set-theme">
       <option value="auto">Comme l’appareil</option>
@@ -102,22 +104,52 @@
   </label>
   <label>Point fixe
     <select id="set-marker">
-      <option value="both">Lettre rouge et barres</option>
-      <option value="letter">Lettre rouge seule</option>
+      <option value="both">Lettre colorée et barres</option>
+      <option value="letter">Lettre colorée seule</option>
       <option value="bars">Barres seules</option>
     </select>
   </label>
   <label>Taille du mot <input id="set-size" type="range" min="60" max="140" step="10"></label>
-  <label class="check"><input id="set-pauses" type="checkbox"> Ralentir sur la ponctuation et les mots longs</label>
-  <label class="check"><input id="set-keep-text" type="checkbox"> Garder le texte affiché pendant la lecture</label>
-  <p class="note">La vitesse moyenne reste celle choisie : les mots courts passent un peu plus vite.</p>
-  <p class="note">Clavier : espace pour lire ou arrêter, flèches gauche et droite pour changer de phrase, haut et bas pour la vitesse, page précédente et page suivante pour changer de chapitre.</p>
-  <div id="update" hidden>
-    <p id="update-status" class="note" role="status"></p>
-    <button id="btn-check-update" type="button">Vérifier s’il y a une mise à jour</button>
-    <button id="btn-install-update" type="button" hidden>Installer</button>
-  </div>
-  <p class="note">Logiciel libre sous licence Apache 2.0. <a href="https://github.com/SinAurele/express-reader">Code source</a></p>
+  <fieldset class="swatches">
+    <legend>Couleur du point fixe et des boutons</legend>
+    <input type="radio" name="accent" value="red" aria-label="Rouge" title="Rouge">
+    <input type="radio" name="accent" value="blue" aria-label="Bleu" title="Bleu">
+    <input type="radio" name="accent" value="green" aria-label="Vert" title="Vert">
+    <input type="radio" name="accent" value="orange" aria-label="Orange" title="Orange">
+    <input type="radio" name="accent" value="violet" aria-label="Violet" title="Violet">
+  </fieldset>
+  <fieldset class="swatches">
+    <legend>Couleur de la barre du bas</legend>
+    <input type="radio" name="bar" value="default" aria-label="Anthracite" title="Anthracite">
+    <input type="radio" name="bar" value="navy" aria-label="Bleu nuit" title="Bleu nuit">
+    <input type="radio" name="bar" value="forest" aria-label="Vert sapin" title="Vert sapin">
+    <input type="radio" name="bar" value="wine" aria-label="Bordeaux" title="Bordeaux">
+    <input type="radio" name="bar" value="slate" aria-label="Ardoise" title="Ardoise">
+  </fieldset>
+
+  <h3>Lecture</h3>
+  <label class="check"><input id="set-pauses" type="checkbox"> <span>Ralentir sur la ponctuation et les mots longs<small>La vitesse moyenne reste celle choisie.</small></span></label>
+  <label class="check"><input id="set-keep-text" type="checkbox"> <span>Garder le texte affiché pendant la lecture</span></label>
+
+  <details id="keyboard-help">
+    <summary>Raccourcis clavier</summary>
+    <dl class="keys">
+      <dt>Espace</dt><dd>lire ou arrêter</dd>
+      <dt>← →</dt><dd>changer de phrase</dd>
+      <dt>↑ ↓</dt><dd>changer la vitesse</dd>
+      <dt>Page préc. / suiv.</dt><dd>changer de chapitre</dd>
+    </dl>
+  </details>
+
+  <section id="update" hidden>
+    <h3>Mise à jour</h3>
+    <p id="update-version" class="note"></p>
+    <button id="btn-check-update" class="outline" type="button">Vérifier les mises à jour</button>
+    <p id="update-status" class="status" role="status" hidden></p>
+    <button id="btn-install-update" class="primary" type="button" hidden>Installer la mise à jour</button>
+  </section>
+
+  <p class="note about"><strong id="app-version">Express Reader __APP_VERSION__</strong><br>Logiciel libre sous licence Apache 2.0. <a href="https://github.com/SinAurele/express-reader">Code source</a></p>
 </dialog>
 
 <script src="vendor/jszip.min.js"></script>
