@@ -6,6 +6,7 @@ import { UserError } from './errors.js';
 // Un EPUB vient de l'extérieur : on borne ce qu'il peut faire consommer (« bombe » zip).
 const MAX_ENTRIES = 20000;
 const MAX_TEXT_BYTES = 80 * 1024 * 1024;
+const MAX_CHARACTERS = 20_000_000; // comme pour les PDF : au-delà, chaque ouverture fige l'application
 
 const BLOCKS = new Set(('p div section article h1 h2 h3 h4 h5 h6 li ul ol dl dt dd blockquote pre table tr td th ' +
   'figure figcaption header footer aside main body hr').split(' '));
@@ -15,11 +16,39 @@ const FONT_OBFUSCATION = /idpf\.org\/2008\/embedding|ns\.adobe\.com\/pdf\/enc#RC
 const all = (node, name) => [...node.getElementsByTagNameNS('*', name)];
 const clean = (text) => (text ?? '').replace(/\s+/gu, ' ').trim();
 
+/**
+ * Retire les déclarations internes du DOCTYPE : pas d'entités définies par le fichier.
+ * Un seul passage sur le texte, pour qu'un fichier piégé ne puisse pas figer l'application.
+ */
+function dropInternalSubset(xml) {
+  const after = (mark, from) => {
+    const found = xml.indexOf(mark, from);
+    return found < 0 ? xml.length : found + mark.length;
+  };
+  // Avant le DOCTYPE, XML n'admet que des blancs, des instructions et des commentaires.
+  let i = 0;
+  for (;;) {
+    while (/\s/.test(xml[i] ?? '')) i++;
+    if (xml.startsWith('<?', i)) i = after('?>', i + 2);
+    else if (xml.startsWith('<!--', i)) i = after('-->', i + 4);
+    else break;
+  }
+  if (xml.slice(i, i + 9).toUpperCase() !== '<!DOCTYPE') return xml;
+  let open = -1;
+  for (i += 9; i < xml.length; i++) {
+    const c = xml[i];
+    if (c === '"' || c === "'") i = after(c, i + 1) - 1;
+    else if (open >= 0 && xml.startsWith('<!--', i)) i = after('-->', i + 4) - 1;
+    else if (open >= 0 && xml.startsWith('<?', i)) i = after('?>', i + 2) - 1;
+    else if (c === '[' && open < 0) open = i;
+    else if (c === ']' && open >= 0) return xml.slice(0, open) + xml.slice(i + 1);
+    else if (c === '>' && open < 0) return xml;
+  }
+  return open < 0 ? xml : xml.slice(0, open); // jamais refermé : la suite est abandonnée
+}
+
 function parseXml(source) {
-  const xml = source
-    .replace(/^\ufeff/, '')
-    .replace(/(<!DOCTYPE[^>[]*)\[[\s\S]*?\]\s*>/i, '$1>') // pas d'entités définies par le fichier
-    .replace(/&nbsp;/g, '\u00a0');
+  const xml = dropInternalSubset(source.replace(/^\ufeff/, '')).replace(/&nbsp;/g, '\u00a0');
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   return all(doc, 'parsererror').length ? new DOMParser().parseFromString(xml, 'text/html') : doc;
 }
@@ -136,21 +165,30 @@ export async function parseEpub(data) {
   }));
   const spine = all(opf, 'spine')[0];
   if (!spine) throw new UserError('EPUB incomplet : ordre de lecture introuvable.');
+  const byId = new Map(manifest.map((item) => [item.id, item]));
   const pages = all(spine, 'itemref')
     .filter((ref) => ref.getAttribute('linear') !== 'no')
-    .map((ref) => manifest.find((item) => item.id === ref.getAttribute('idref')))
+    .map((ref) => byId.get(ref.getAttribute('idref')))
     .filter((item) => item && zip.file(item.path));
 
   const toc = await readToc(read, manifest, spine).catch(() => []);
-  const hasToc = toc.some((entry) => pages.some((page) => page.path === entry.path));
+  const tocByPath = new Map();
+  for (const entry of toc) {
+    if (!tocByPath.has(entry.path)) tocByPath.set(entry.path, []);
+    tocByPath.get(entry.path).push(entry);
+  }
+  const hasToc = pages.some((page) => tocByPath.has(page.path));
 
+  let characters = 0;
   const chapters = [];
   const open = (title) => chapters.push({ title, paragraphs: [] });
   for (const page of pages) {
     const doc = parseXml(await read(page.path));
     const body = all(doc, 'body')[0];
     if (!body) continue;
-    const targets = toc.filter((entry) => entry.path === page.path);
+    const targets = tocByPath.get(page.path) ?? [];
+    const byFragment = new Map();
+    for (const entry of targets) if (!byFragment.has(entry.fragment)) byFragment.set(entry.fragment, entry);
     const ids = new Set(all(body, '*').map((el) => el.getAttribute('id') ?? el.getAttribute('name')));
     ids.add(body.getAttribute('id'));
     // Une ancre absente de la page équivaut à un lien vers son début.
@@ -160,9 +198,13 @@ export async function parseEpub(data) {
     else if (!hasToc) open(heading || `Section ${chapters.length + 1}`);
     else if (!chapters.length) open('Début');
     walkPage(body, {
-      onParagraph: (text) => chapters.at(-1).paragraphs.push(text),
+      onParagraph: (text) => {
+        characters += text.length;
+        if (characters > MAX_CHARACTERS) throw new UserError('Ce livre contient trop de texte.');
+        chapters.at(-1).paragraphs.push(text);
+      },
       onAnchor: (id, flush) => {
-        const entry = targets.find((t) => t.fragment === id);
+        const entry = byFragment.get(id);
         if (entry) { flush(); open(entry.title); }
       },
     });

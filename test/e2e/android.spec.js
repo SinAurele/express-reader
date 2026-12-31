@@ -84,4 +84,7 @@ test('la mise à jour se vérifie puis s’installe depuis les réglages', async
   await page.click('#btn-install-update');
   await expect(page.locator('#update-status')).toContainText('Téléchargement');
   await expect(page.locator('#btn-install-update')).toBeDisabled();
+  await page.evaluate(() => dispatchEvent(new CustomEvent('android-update', { detail: { state: 'confirm', version: '' } })));
+  await expect(page.locator('#btn-install-update')).toBeEnabled();
+  await expect(page.locator('#btn-check-update')).toBeEnabled();
 });

@@ -274,8 +274,10 @@ test('un livre se renomme, puis se supprime en deux touchers', async ({ page }) 
   await expect(page.locator('#book-title')).toHaveText('Mon roman');
   await page.click('#btn-library');
   const trash = page.locator('#books li').first().locator('button').last();
-  await trash.click();
+  await trash.dblclick();
   await expect(trash).toHaveText('Supprimer ?');
+  await expect(page.locator('#books li')).toHaveCount(2);
+  await page.waitForTimeout(700);
   await trash.click();
   await expect(page.locator('#books li')).toHaveCount(1);
 });
@@ -300,4 +302,18 @@ test('les couleurs choisies restent après rechargement, de jour comme de nuit',
   expect(await colors()).toEqual(['rgb(29, 95, 209)', 'rgb(16, 41, 31)']);
   await page.click('#btn-theme');
   expect(await colors()).toEqual(['rgb(110, 168, 255)', 'rgb(16, 41, 31)']);
+});
+
+test('un EPUB piégé ne fige pas l’application et ne définit pas d’entités', async ({ page }) => {
+  const trap = `<?xml version="1.0"?><!-- <!DOCTYPE --><!DOCTYPE html SYSTEM "a>b" [<!ENTITY a "PIEGE">]>`
+    + `<html xmlns="http://www.w3.org/1999/xhtml"><body><!--${'<!DOCTYPE '.repeat(100000)}--><p>Avant &a; après.</p></body></html>`;
+  await importBook(page, await makeEpub({ extra: { 'O/a b.xhtml': trap } }));
+  await expect(page.locator('#book-title')).toHaveText('Livre été', { timeout: 10000 });
+  await expect(page.locator('#context')).toContainText('Avant');
+  await expect(page.locator('#context')).not.toContainText('PIEGE');
+});
+
+test('un EPUB au texte démesuré est refusé', async ({ page }) => {
+  await importBook(page, await makeEpub({ first: `<p>${'a '.repeat(11_000_000)}</p>` }));
+  await expect(page.locator('#import-status')).toContainText('trop de texte', { timeout: 25000 });
 });

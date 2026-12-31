@@ -37,7 +37,7 @@ final class Library {
 
     private final ContentResolver resolver;
     /** Livres trouvés au dernier relevé : la page ne peut demander que ceux-là. */
-    private final Map<String, Uri> known = new ConcurrentHashMap<>();
+    private volatile Map<String, Uri> known = new ConcurrentHashMap<>();
 
     Library(ContentResolver resolver) {
         this.resolver = resolver;
@@ -61,25 +61,27 @@ final class Library {
 
     /** Parcourt tous les dossiers et renvoie {"folders":[{id,name,available,books:[{id,name,size}]}]}. */
     String scan() {
-        known.clear();
+        // Le relevé précédent reste utilisable tant que le nouveau n'est pas terminé.
+        Map<String, Uri> found = new ConcurrentHashMap<>();
         JSONArray folders = new JSONArray();
         try {
             for (UriPermission permission : resolver.getPersistedUriPermissions()) {
-                if (permission.isReadPermission()) folders.put(scanFolder(permission.getUri()));
+                if (permission.isReadPermission()) folders.put(scanFolder(permission.getUri(), found));
             }
+            known = found;
             return new JSONObject().put("folders", folders).toString();
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
         }
     }
 
-    private JSONObject scanFolder(Uri tree) throws JSONException {
+    private JSONObject scanFolder(Uri tree, Map<String, Uri> found) throws JSONException {
         String rootId = DocumentsContract.getTreeDocumentId(tree);
         JSONArray books = new JSONArray();
         boolean available = true;
         ArrayDeque<String[]> pending = new ArrayDeque<>();
         pending.add(new String[] {rootId, "0"});
-        while (!pending.isEmpty() && known.size() < MAX_BOOKS) {
+        while (!pending.isEmpty() && found.size() < MAX_BOOKS) {
             String[] folder = pending.remove();
             int depth = Integer.parseInt(folder[1]);
             Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder[0]);
@@ -88,7 +90,7 @@ final class Library {
                     available &= depth > 0;
                     continue;
                 }
-                while (cursor.moveToNext() && known.size() < MAX_BOOKS) {
+                while (cursor.moveToNext() && found.size() < MAX_BOOKS) {
                     String documentId = cursor.getString(0);
                     String name = cursor.getString(1);
                     if (documentId == null || name == null) continue;
@@ -98,7 +100,7 @@ final class Library {
                         Uri uri = DocumentsContract.buildDocumentUriUsingTree(tree, documentId);
                         // La taille et la date font partie de l'identifiant : un fichier remplacé est relu.
                         String id = hash(uri + "|" + cursor.getLong(3) + "|" + cursor.getLong(4));
-                        known.put(id, uri);
+                        found.put(id, uri);
                         books.put(new JSONObject().put("id", id).put("name", name).put("size", cursor.getLong(3)));
                     }
                 }

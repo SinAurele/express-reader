@@ -38,6 +38,19 @@ final class Updater {
 
     static volatile Listener listener;
 
+    // Fil de l'interface seulement. Android bloque l'ouverture d'un écran quand l'application est en arrière-plan.
+    private static boolean foreground;
+    private static Intent pendingConfirmation;
+
+    static void onForeground(Context activity, boolean visible) {
+        foreground = visible;
+        if (visible && pendingConfirmation != null) {
+            Intent confirm = pendingConfirmation;
+            pendingConfirmation = null;
+            activity.startActivity(confirm);
+        }
+    }
+
     private final Context context;
 
     Updater(Context context) {
@@ -149,7 +162,15 @@ final class Updater {
             int status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirm = intent.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirm != null) context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                if (confirm == null) {
+                    emit("refused", "");
+                    return;
+                }
+                confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                // La page est prévenue : ses boutons ne restent pas bloqués sur le téléchargement.
+                emit("confirm", "");
+                if (foreground) context.startActivity(confirm);
+                else pendingConfirmation = confirm;
             } else if (status != PackageInstaller.STATUS_SUCCESS) {
                 emit(status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : "refused", "");
             }

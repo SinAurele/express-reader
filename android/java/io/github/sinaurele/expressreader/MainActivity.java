@@ -70,6 +70,18 @@ public final class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        Updater.onForeground(this, true);
+    }
+
+    @Override
+    protected void onPause() {
+        Updater.onForeground(this, false);
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         Updater.listener = null;
         worker.shutdownNow();

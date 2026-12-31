@@ -21,6 +21,8 @@ const SUN = 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5
 const MOON = 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z';
 const MAX_FILE_BYTES = 150 * 1024 * 1024;
 const MAX_TITLE = 200;
+const DOUBLE_TAP = 600; // ms
+const CONFIRM_TIMEOUT = 5000; // ms
 const TRASH_ICON = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3';
 const PENCIL_ICON = 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4';
 
@@ -136,9 +138,10 @@ function savePosition() {
 function openBook(next) {
   if (player.playing) player.pause();
   book = next;
-  saveValue('last-book', book.id);
   const position = loadValue(`position:${book.id}`, { chapter: 0, word: 0 });
   openChapter(Math.min(position.chapter, book.chapters.length - 1), position.word);
+  // Retenu seulement une fois ouvert : un livre qui fait planter n'est pas rechargé à chaque démarrage.
+  saveValue('last-book', book.id);
 }
 
 function openChapter(index, word = 0) {
@@ -289,13 +292,18 @@ function iconButton(label, path) {
 /** La corbeille demande un second toucher avant de supprimer. */
 function deleteButton(entry) {
   const button = iconButton(`Supprimer « ${entry.title} »`, TRASH_ICON);
+  let asked = 0;
   button.onclick = async () => {
-    if (!button.classList.contains('confirm')) {
+    if (!asked) {
+      asked = Date.now();
       button.className = 'confirm';
       button.removeAttribute('aria-label');
       button.textContent = 'Supprimer ?';
+      // Sans réponse, la corbeille revient.
+      setTimeout(() => button.replaceWith(deleteButton(entry)), CONFIRM_TIMEOUT);
       return;
     }
+    if (Date.now() - asked < DOUBLE_TAP) return; // un double toucher ne confirme pas
     await deleteBook(entry.id);
     if (entry.id === book.id) openBook(SAMPLE);
     showLibrary();

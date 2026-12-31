@@ -6,6 +6,7 @@ const MESSAGES = {
   available: (version) => `La version ${version} est disponible.`,
   downloading: (version) => `Téléchargement de la version ${version}…`,
   permission: () => 'Autorisez l’installation pour Express Reader, revenez ici, puis touchez à nouveau « Installer la mise à jour ».',
+  confirm: () => 'Confirmez l’installation dans la fenêtre d’Android.',
   cancelled: () => 'Mise à jour annulée.',
   refused: () => 'Android a refusé la mise à jour.',
   failed: () => 'Impossible de vérifier ou de télécharger. Vérifiez la connexion Internet.',
