@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import JSZip from 'jszip';
 import { makePdf, novel } from './make-pdf.js';
 
@@ -316,4 +317,10 @@ test('un EPUB piégé ne fige pas l’application et ne définit pas d’entité
 test('un EPUB au texte démesuré est refusé', async ({ page }) => {
   await importBook(page, await makeEpub({ first: `<p>${'a '.repeat(11_000_000)}</p>` }));
   await expect(page.locator('#import-status')).toContainText('trop de texte', { timeout: 25000 });
+});
+
+test('le numéro de version est affiché dans les réglages', async ({ page }) => {
+  const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
+  await page.click('#btn-settings');
+  await expect(page.locator('#app-version')).toHaveText(`Express Reader ${version}`);
 });

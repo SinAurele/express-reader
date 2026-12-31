@@ -77,6 +77,7 @@ test('la mise à jour se vérifie puis s’installe depuis les réglages', async
   });
   await page.reload();
   await page.click('#btn-settings');
+  await expect(page.locator('#app-version')).toHaveText(/Express Reader \d+\.\d+\.\d+/);
   await expect(page.locator('#update-version')).toHaveText('Version installée : 0.6.0');
   await expect(page.locator('#btn-install-update')).toBeHidden();
   await page.click('#btn-check-update');
