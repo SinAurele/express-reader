@@ -92,7 +92,7 @@
 </dialog>
 
 <dialog id="dlg-settings" aria-labelledby="h-settings">
-  <form method="dialog"><h2 id="h-settings">Réglages</h2><button class="quiet">Fermer</button></form>
+  <form method="dialog"><div><h2 id="h-settings">Réglages</h2><small id="app-version">Express Reader __APP_VERSION__</small></div><button class="quiet">Fermer</button></form>
 
   <h3>Affichage</h3>
   <label>Apparence
@@ -144,12 +144,12 @@
   <section id="update" hidden>
     <h3>Mise à jour</h3>
     <p id="update-version" class="note"></p>
-    <button id="btn-check-update" class="outline" type="button">Vérifier les mises à jour</button>
+    <button id="btn-check-update" class="primary" type="button">Vérifier les mises à jour</button>
     <p id="update-status" class="status" role="status" hidden></p>
-    <button id="btn-install-update" class="primary" type="button" hidden>Installer la mise à jour</button>
+    <button id="btn-install-update" class="primary" type="button" hidden>Télécharger la mise à jour</button>
   </section>
 
-  <p class="note about"><strong id="app-version">Express Reader __APP_VERSION__</strong><br>Logiciel libre sous licence Apache 2.0. <a href="https://github.com/SinAurele/express-reader">Code source</a></p>
+  <p class="note about">Logiciel libre sous licence Apache 2.0. <a href="https://github.com/SinAurele/express-reader">Code source</a></p>
 </dialog>
 
 <script src="vendor/jszip.min.js"></script>

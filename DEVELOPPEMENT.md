@@ -41,18 +41,17 @@ Téléchargements lui-même : créer par exemple `Documents/Livres`.
 | `android/java/.../MainActivity.java` | Affiche les pages embarquées, relie la page au téléphone |
 | `android/java/.../Library.java` | Dossiers autorisés et liste des livres |
 | `android/java/.../LocalFiles.java` | Fournit les fichiers à la page, sans réseau |
-| `android/java/.../Updater.java` | Mise à jour depuis la dernière version publiée |
+| `android/java/.../Updater.java` | Recherche d'une nouvelle version publiée |
 | `src/js/update.js` | Côté page |
 | `src/js/folders.js` | Côté page |
 
 ### Mettre à jour depuis l'application
 
-*Réglages > Vérifier les mises à jour* interroge la dernière version publiée dans *Releases*, télécharge
-l'APK puis le confie à Android, qui demande confirmation. La première fois, il faut aussi autoriser
-l'application à installer des mises à jour.
+*Réglages > Vérifier les mises à jour* interroge la dernière version publiée dans *Releases*. S'il y en a une,
+*Télécharger la mise à jour* ouvre son APK dans le navigateur ; l'utilisateur l'ouvre pour l'installer.
+L'application n'installe rien elle-même : ce droit la faisait signaler par Play Protect.
 
-Cela ne marche qu'avec l'APK signé : installez-le une fois à la main. La version d'essai, dont la clé change,
-ne se met pas à jour.
+Cela ne concerne que l'APK signé. La version d'essai, dont la clé change, ne cherche pas de mise à jour.
 
 ### Publier une version
 
