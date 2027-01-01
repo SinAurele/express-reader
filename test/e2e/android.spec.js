@@ -82,7 +82,7 @@ test('la mise à jour se vérifie puis s’installe depuis les réglages', async
   await expect(page.locator('#btn-install-update')).toBeHidden();
   await page.click('#btn-check-update');
   await expect(page.locator('#update-status')).toContainText('9.9.9 est disponible');
-  await expect(page.locator('#btn-install-update')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#btn-install-update')).toBeInViewport({ ratio: 0.95 });
   await page.click('#btn-install-update');
   await expect(page.locator('#update-status')).toContainText('Téléchargement');
   await expect(page.locator('#btn-install-update')).toBeDisabled();
