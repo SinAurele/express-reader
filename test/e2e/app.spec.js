@@ -326,3 +326,34 @@ test('le numéro de version est affiché dans les réglages', async ({ page }) =
   await page.locator('#dlg-settings .about').scrollIntoViewIfNeeded();
   await expect(page.locator('#app-version')).toBeInViewport();
 });
+
+/** Glisse le doigt verticalement à partir d'un élément. */
+async function swipe(page, selector, dy) {
+  const box = await page.locator(selector).boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const touch = await page.context().newCDPSession(page);
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let step = 1; step <= 5; step++) {
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + (dy * step) / 5 }] });
+  }
+  await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await touch.detach();
+}
+
+test('la barre du bas se réduit et se rouvre en glissant ou en touchant la poignée', async ({ page }) => {
+  const speed = page.locator('footer .speed');
+  await swipe(page, '#btn-dock', 80);
+  await expect(speed).toBeHidden();
+  await expect(page.locator('#btn-play')).toBeVisible();
+  await page.reload();
+  await expect(speed).toBeHidden();
+  await swipe(page, '#btn-dock', -80);
+  await expect(speed).toBeVisible();
+  // Un glissement parti d'un bouton réduit la barre sans actionner ce bouton.
+  await swipe(page, '#btn-play', 60);
+  await expect(speed).toBeHidden();
+  await expect(page.locator('body')).not.toHaveClass(/playing/);
+  await page.click('#btn-dock');
+  await expect(speed).toBeVisible();
+});
