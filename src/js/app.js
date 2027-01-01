@@ -26,7 +26,7 @@ const CONFIRM_TIMEOUT = 5000; // ms
 const TRASH_ICON = 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3';
 const PENCIL_ICON = 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4';
 
-const settings = { wpm: 350, marker: 'both', size: 100, pauses: true, theme: 'auto', keepText: false, accent: 'red', bar: 'default', ...loadValue('settings', {}) };
+const settings = { wpm: 350, marker: 'both', size: 100, pauses: true, theme: 'auto', keepText: false, accent: 'red', bar: 'default', dockSmall: false, ...loadValue('settings', {}) };
 let book = SAMPLE;
 let chapterIndex = 0;
 let wakeLock = null;
@@ -223,6 +223,19 @@ function applySettings() {
   syncBarColor();
   player.setPauses(settings.pauses);
   if (player.chapter.words.length) { fitWord(); showRemaining(); }
+  saveValue('settings', settings);
+}
+
+/** Réduit la barre du bas aux boutons de lecture, ou la rouvre. */
+function setDock(small) {
+  settings.dockSmall = small;
+  document.body.classList.toggle('dock-small', small);
+  const label = small ? 'Afficher toutes les commandes' : 'Réduire les commandes';
+  $('btn-dock').setAttribute('aria-expanded', !small);
+  $('btn-dock').setAttribute('aria-label', label);
+  $('btn-dock').title = label;
+  fitWord();
+  scrollContext();
   saveValue('settings', settings);
 }
 
@@ -547,6 +560,32 @@ for (const name of ['accent', 'bar']) {
   }
 }
 
+// Glisser la barre du bas vers le bas la réduit, vers le haut la rouvre. Les curseurs gardent leur geste.
+const SWIPE = 30; // px
+const dock = document.querySelector('footer');
+let swipeFrom = null;
+let swiped = false;
+dock.addEventListener('pointerdown', (event) => {
+  swiped = false;
+  swipeFrom = event.target.matches('input') ? null : { x: event.clientX, y: event.clientY, id: event.pointerId };
+});
+addEventListener('pointerup', (event) => {
+  if (swipeFrom?.id !== event.pointerId) return;
+  const dx = event.clientX - swipeFrom.x;
+  const dy = event.clientY - swipeFrom.y;
+  swipeFrom = null;
+  if (Math.abs(dy) < SWIPE || Math.abs(dy) < Math.abs(dx)) return;
+  swiped = true;
+  setDock(dy > 0);
+});
+addEventListener('pointercancel', () => { swipeFrom = null; });
+// Un glissement parti d'un bouton ne doit pas aussi l'actionner.
+dock.addEventListener('click', (event) => {
+  if (swiped) { event.stopPropagation(); event.preventDefault(); }
+  swiped = false;
+}, true);
+$('btn-dock').onclick = () => setDock(!settings.dockSmall);
+
 $('btn-theme').onclick = () => setTheme(dark ? 'light' : 'dark');
 $('set-theme').onchange = (event) => setTheme(event.target.value);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => setTheme(settings.theme));
@@ -582,6 +621,7 @@ document.fonts?.ready.then(fitWord);
 // --- Démarrage ---
 
 setTheme(settings.theme);
+setDock(settings.dockSmall);
 applySettings();
 setSpeed(settings.wpm);
 openBook(SAMPLE.id === loadValue('last-book', SAMPLE.id) ? SAMPLE
