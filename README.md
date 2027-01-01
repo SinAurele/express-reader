@@ -1,5 +1,7 @@
 # Express Reader
 
+<p align="center"><img src="docs/express-reader.png" alt="Express Reader : les lettres « p » et « a » en rouge, alignées entre deux repères" width="480"></p>
+
 **Lisez vos livres un mot à la fois, sans bouger les yeux.**
 
 Express Reader affiche le texte mot après mot, au même endroit. Une lettre colorée sert de point fixe au
