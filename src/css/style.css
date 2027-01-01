@@ -105,6 +105,9 @@ dialog{width:min(520px,calc(100vw - 24px));max-height:85dvh;border:0;border-radi
 dialog::backdrop{background:#000a}
 dialog form{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 dialog h2{margin:0;font-size:24px}
+/* Le titre des réglages reste à l'écran quand on fait défiler : la version est toujours visible. */
+#dlg-settings form{position:sticky;top:-16px;z-index:1;margin-top:-16px;padding:16px 0 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+#app-version{display:block;color:var(--soft);font-size:14px}
 dialog ul,dialog ol{list-style:none;margin:0 0 16px;padding:0}
 dialog li{display:flex;border-top:1px solid var(--line)}
 dialog li button:first-child{flex:1;text-align:left;padding:10px 4px;overflow-wrap:anywhere}
@@ -128,10 +131,9 @@ dialog h3{margin:20px 0 4px}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0 0 8px;font-size:15px}
 .keys dt{font-weight:700}.keys dd{margin:0;color:var(--soft)}
 @media(hover:none){#keyboard-help{display:none}}
-.outline{width:100%;border:2px solid var(--accent);font-weight:700}
-.outline:disabled,.primary:disabled{opacity:.5;cursor:default}
+.primary:disabled{opacity:.5;cursor:default}
 .status{margin:12px 0;padding:12px 14px;border-left:4px solid var(--accent);border-radius:8px;background:color-mix(in srgb,var(--accent) 12%,var(--bg));font-weight:700}
-#btn-install-update{width:100%}
+#btn-check-update,#btn-install-update{width:100%;min-height:52px;box-shadow:0 2px 6px #0005}
 .about{margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
 .rename{display:flex;flex:1;flex-wrap:wrap;gap:6px;padding:6px 0}
 .rename input{flex:1 1 100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}

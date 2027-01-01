@@ -82,10 +82,13 @@ test('la mise à jour se vérifie puis s’installe depuis les réglages', async
   await expect(page.locator('#btn-install-update')).toBeHidden();
   await page.click('#btn-check-update');
   await expect(page.locator('#update-status')).toContainText('9.9.9 est disponible');
+  await expect(page.locator('#btn-install-update')).toBeInViewport({ ratio: 1 });
   await page.click('#btn-install-update');
   await expect(page.locator('#update-status')).toContainText('Téléchargement');
   await expect(page.locator('#btn-install-update')).toBeDisabled();
   await page.evaluate(() => dispatchEvent(new CustomEvent('android-update', { detail: { state: 'confirm', version: '' } })));
   await expect(page.locator('#btn-install-update')).toBeEnabled();
   await expect(page.locator('#btn-check-update')).toBeEnabled();
+  await page.evaluate(() => dispatchEvent(new CustomEvent('android-update', { detail: { state: 'cancelled', version: '', reason: 'INSTALL_FAILED_ABORTED' } })));
+  await expect(page.locator('#update-status')).toContainText('Raison donnée par Android : INSTALL_FAILED_ABORTED');
 });

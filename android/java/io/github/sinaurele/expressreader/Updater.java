@@ -145,10 +145,14 @@ final class Updater {
     }
 
     static void emit(String state, String version) {
+        emit(state, version, "");
+    }
+
+    static void emit(String state, String version, String reason) {
         Listener current = listener;
         if (current == null) return;
         try {
-            current.onStatus(new JSONObject().put("state", state).put("version", version).toString());
+            current.onStatus(new JSONObject().put("state", state).put("version", version).put("reason", reason).toString());
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -172,7 +176,10 @@ final class Updater {
                 if (foreground) context.startActivity(confirm);
                 else pendingConfirmation = confirm;
             } else if (status != PackageInstaller.STATUS_SUCCESS) {
-                emit(status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : "refused", "");
+                // « Annulée » couvre aussi le refus d'une vérification (Play Protect) : on montre la raison d'Android.
+                String reason = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                emit(status == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelled" : "refused", "",
+                    reason == null ? "" : reason);
             }
         }
     }

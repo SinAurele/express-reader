@@ -7,7 +7,7 @@ const MESSAGES = {
   downloading: (version) => `Téléchargement de la version ${version}…`,
   permission: () => 'Autorisez l’installation pour Express Reader, revenez ici, puis touchez à nouveau « Installer la mise à jour ».',
   confirm: () => 'Confirmez l’installation dans la fenêtre d’Android.',
-  cancelled: () => 'Mise à jour annulée.',
+  cancelled: () => 'Android n’a pas installé la mise à jour. Un blocage (Bloqueur automatique, Play Protect) peut en être la cause.',
   refused: () => 'Android a refusé la mise à jour.',
   failed: () => 'Impossible de vérifier ou de télécharger. Vérifiez la connexion Internet.',
 };
@@ -38,11 +38,12 @@ export function setUpUpdates($) {
   };
   addEventListener('android-update', ({ detail }) => {
     const { state } = detail;
-    show(MESSAGES[state](detail.version));
+    const reason = detail.reason ? ` Raison donnée par Android : ${detail.reason}` : '';
+    show(MESSAGES[state](detail.version) + reason);
     $('btn-check-update').disabled = state === 'downloading';
     $('btn-install-update').disabled = state === 'downloading';
     if (state === 'available') $('btn-install-update').hidden = false;
     if (state === 'current') $('btn-install-update').hidden = true;
-    $('update-status').scrollIntoView({ block: 'nearest' });
+    $(state === 'available' ? 'btn-install-update' : 'update-status').scrollIntoView({ block: 'nearest' });
   });
 }

@@ -323,4 +323,6 @@ test('le numéro de version est affiché dans les réglages', async ({ page }) =
   const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
   await page.click('#btn-settings');
   await expect(page.locator('#app-version')).toHaveText(`Express Reader ${version}`);
+  await page.locator('#dlg-settings .about').scrollIntoViewIfNeeded();
+  await expect(page.locator('#app-version')).toBeInViewport();
 });
