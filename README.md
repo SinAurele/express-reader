@@ -24,9 +24,9 @@ votre appareil.
 **Android** : téléchargez le fichier `.apk` de la
 [dernière version](https://github.com/SinAurele/express-reader/releases/latest) puis ouvrez-le. L'application ne
 vient pas du Play Store : Android demande d'autoriser l'installation depuis votre navigateur. Sur certains
-téléphones Samsung, le « Bloqueur automatique » doit être désactivé le temps de l'installation, et peut-être
-aussi pour les mises à jour.
-Ensuite, *Réglages > Vérifier les mises à jour* suffit.
+téléphones Samsung, le « Bloqueur automatique » doit être désactivé le temps de l'installation, et de nouveau
+à chaque mise à jour.
+Pour la suite, *Réglages > Vérifier les mises à jour* signale une nouvelle version et ouvre son téléchargement.
 
 **iPhone et iPad** : ouvrez le [site](https://sinaurele.github.io/express-reader/) dans Safari, puis
 *Partager > Sur l'écran d'accueil*.

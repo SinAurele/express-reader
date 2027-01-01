@@ -15,7 +15,7 @@ Utiliser *Security > Report a vulnerability* sur GitHub plutôt qu'un ticket pub
 | Attaque du serveur | Fichiers statiques seulement : ni PHP, ni base de données, ni formulaire d'envoi. |
 | Dépendance compromise | Deux à l'exécution (JSZip et PDF.js), copiées dans le dépôt et comparées aux paquets verrouillés. Police hébergée localement. |
 | Application Android | Lecture seule, limitée aux dossiers choisis. Seules les pages embarquées s'affichent, et elles restent sans réseau. |
-| Mise à jour | Permissions Internet et installation, utilisées par le seul code Java et à la demande, vers GitHub en HTTPS. Android exige la même signature et une confirmation. Qui détient la clé de signature et peut publier dans *Releases* peut diffuser une mise à jour. |
+| Mise à jour | Permission Internet, utilisée par le seul code Java et à la demande, pour lire le numéro de la dernière version sur GitHub. Le téléchargement passe par le navigateur et l'application n'a pas le droit d'installer. Android n'accepte la mise à jour que signée avec la même clé. |
 | Chaîne de déploiement | Actions figées par empreinte, jeton en lecture seule par défaut. Aucun mot de passe d'hébergement chez GitHub. Clé de signature réservée à l'environnement `release`. |
 
 ## Ce qui n'est pas couvert

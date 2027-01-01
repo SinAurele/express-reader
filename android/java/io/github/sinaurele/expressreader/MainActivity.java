@@ -6,9 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -19,6 +17,9 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import org.json.JSONException;
+import org.json.JSONObject;
 
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -34,6 +35,8 @@ public final class MainActivity extends Activity {
     private LocalFiles localFiles;
     private final ExecutorService network = Executors.newSingleThreadExecutor();
     private Updater updater;
+    /** Version trouvée à la dernière vérification : la page ne choisit pas l'adresse ouverte. */
+    private volatile String newerVersion;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
 
@@ -44,11 +47,6 @@ public final class MainActivity extends Activity {
         library = new Library(getContentResolver());
         localFiles = new LocalFiles(getAssets(), library);
         updater = new Updater(this);
-        Updater.listener = new Updater.Listener() {
-            @Override public void onStatus(String json) {
-                dispatch("android-update", json);
-            }
-        };
 
         web = new WebView(this);
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -70,20 +68,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
-        Updater.onForeground(this, true);
-    }
-
-    @Override
-    protected void onPause() {
-        Updater.onForeground(this, false);
-        super.onPause();
-    }
-
-    @Override
     protected void onDestroy() {
-        Updater.listener = null;
         worker.shutdownNow();
         network.shutdownNow();
         web.destroy();
@@ -158,12 +143,22 @@ public final class MainActivity extends Activity {
             @Override public void run() {
                 try {
                     String newer = updater.newerVersion();
-                    Updater.emit(newer == null ? "current" : "available", newer == null ? "" : newer);
+                    newerVersion = newer;
+                    emitUpdate(newer == null ? "current" : "available", newer);
                 } catch (Exception failed) {
-                    Updater.emit("failed", "");
+                    emitUpdate("failed", null);
                 }
             }
         });
+    }
+
+    private void emitUpdate(String state, String version) {
+        try {
+            dispatch("android-update",
+                new JSONObject().put("state", state).put("version", version == null ? "" : version).toString());
+        } catch (JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     /** Méthodes appelables par la page. Elles arrivent sur un autre fil que l'interface. */
@@ -201,37 +196,19 @@ public final class MainActivity extends Activity {
             checkForUpdate();
         }
 
+        /** Confie l'APK de la nouvelle version au navigateur du téléphone. */
         @JavascriptInterface
-        public void installUpdate() {
+        public void downloadUpdate() {
             runOnUiThread(new Runnable() {
                 @Override public void run() {
-                    // Android demande d'autoriser une fois l'application à installer des mises à jour.
-                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
-                        try {
-                            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:" + getPackageName())));
-                        } catch (ActivityNotFoundException missing) {
-                            Updater.emit("refused", "");
-                            return;
-                        }
-                        Updater.emit("permission", "");
-                        return;
+                    String version = newerVersion;
+                    if (version == null) return;
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(Updater.downloadUrl(version))));
+                        emitUpdate("opened", version);
+                    } catch (ActivityNotFoundException noBrowser) {
+                        emitUpdate("refused", version);
                     }
-                    network.execute(new Runnable() {
-                        @Override public void run() {
-                            try {
-                                String newer = updater.newerVersion();
-                                if (newer == null) {
-                                    Updater.emit("current", "");
-                                    return;
-                                }
-                                Updater.emit("downloading", newer);
-                                updater.install(newer);
-                            } catch (Exception failed) {
-                                Updater.emit("failed", "");
-                            }
-                        }
-                    });
                 }
             });
         }

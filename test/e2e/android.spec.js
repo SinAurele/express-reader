@@ -66,29 +66,25 @@ test('un PDF d’un dossier s’ouvre dans l’application Android', async ({ pa
   await expect(page.locator('#chapter-title')).toHaveText('Le départ');
 });
 
-test('la mise à jour se vérifie puis s’installe depuis les réglages', async ({ page }) => {
+test('la mise à jour se vérifie puis se télécharge par le navigateur', async ({ page }) => {
   await page.addInitScript(() => {
     const send = (state) => setTimeout(() => dispatchEvent(new CustomEvent('android-update', { detail: { state, version: '9.9.9' } })));
     Object.assign(globalThis.AndroidLibrary, {
-      appVersion: () => '0.6.0',
+      appVersion: () => '0.6.2',
       checkUpdate: () => send('available'),
-      installUpdate: () => send('downloading'),
+      downloadUpdate: () => send('opened'),
     });
   });
   await page.reload();
   await page.click('#btn-settings');
   await expect(page.locator('#app-version')).toHaveText(/Express Reader \d+\.\d+\.\d+/);
-  await expect(page.locator('#update-version')).toHaveText('Version installée : 0.6.0');
+  await expect(page.locator('#update-version')).toHaveText('Version installée : 0.6.2');
   await expect(page.locator('#btn-install-update')).toBeHidden();
   await page.click('#btn-check-update');
   await expect(page.locator('#update-status')).toContainText('9.9.9 est disponible');
   await expect(page.locator('#btn-install-update')).toBeInViewport({ ratio: 0.95 });
   await page.click('#btn-install-update');
-  await expect(page.locator('#update-status')).toContainText('Téléchargement');
-  await expect(page.locator('#btn-install-update')).toBeDisabled();
-  await page.evaluate(() => dispatchEvent(new CustomEvent('android-update', { detail: { state: 'confirm', version: '' } })));
+  await expect(page.locator('#update-status')).toContainText('navigateur');
   await expect(page.locator('#btn-install-update')).toBeEnabled();
   await expect(page.locator('#btn-check-update')).toBeEnabled();
-  await page.evaluate(() => dispatchEvent(new CustomEvent('android-update', { detail: { state: 'cancelled', version: '', reason: 'INSTALL_FAILED_ABORTED' } })));
-  await expect(page.locator('#update-status')).toContainText('Raison donnée par Android : INSTALL_FAILED_ABORTED');
 });
